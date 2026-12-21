@@ -1,4 +1,4 @@
-use postscript_core::{
+use eikogram_postscript_core::{
     serialize::{
         emit_hex, emit_name, emit_string, format_integer, format_number, serialize,
         source_spellings,
