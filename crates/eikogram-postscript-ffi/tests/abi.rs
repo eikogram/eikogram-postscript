@@ -1,4 +1,4 @@
-use postscript_ffi::*;
+use eikogram_postscript_ffi::*;
 use std::{ffi::CStr, path::Path, ptr, slice};
 
 unsafe fn bytes<'a>(view: PostscriptRsBytes) -> &'a [u8] {
@@ -186,8 +186,8 @@ fn dsc_header_preserves_all_fields_and_owns_its_buffers() {
     )
     .as_bytes()
     .to_vec();
-    let (expected, _) = postscript_core::dsc::Header::from_tokens(
-        &postscript_core::tokenize(std::str::from_utf8(&source).unwrap()).unwrap(),
+    let (expected, _) = eikogram_postscript_core::dsc::Header::from_tokens(
+        &eikogram_postscript_core::tokenize(std::str::from_utf8(&source).unwrap()).unwrap(),
     );
     unsafe {
         let result = postscript_rs_tokenize(source.as_ptr(), source.len());
