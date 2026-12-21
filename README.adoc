@@ -11,6 +11,8 @@ structure.
   gem's AST builder consumes (parity gate: byte-for-byte token-stream
   equality with the Ruby lexer across the postscript spec corpus)
 * `postscript-ffi` — C ABI surface for the postscript gem's binding
+* `claricle-ps` — the published face of the engine: the crate users depend
+  on, re-exporting `postscript-core`
 
 == Position
 
@@ -39,10 +41,18 @@ not replace it.
 
 == Plan
 
-claricle/postscript-rs#1 tracks the roadmap for this repo: the position
-statement, coverage parity with the Ruby lexer, fuzzing, and
-qualification. The Ruby lexer stays the pure-Ruby fallback until parity
-is proven.
+https://github.com/eikogram/postscript-rs/issues/1[eikogram/postscript-rs#1]
+tracks the roadmap for this repo: the position statement, coverage
+parity with the Ruby lexer, fuzzing, and qualification. The Ruby lexer
+stays the pure-Ruby fallback until parity is proven.
+
+Done: the position statement, the token-stream parity harness, operator
+vocabulary and DSC header parity, canonical literal serialization,
+performance and memory gates, the C ABI, fuzz targets with sanitizer CI,
+the OS/architecture qualification matrix, and the `claricle-ps` crate.
+
+Left: the two known lone-`>` parity divergences and moving the Ruby
+oracle pin forward, so the Ruby lexer can stop being the fallback.
 
 == C ABI: tokens and DSC headers
 
