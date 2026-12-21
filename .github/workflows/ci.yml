@@ -77,4 +77,5 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
       # Packages and verifies every crate in dependency order (postscript-core
       # first), resolving sibling path deps through a local registry overlay.
-      - run: cargo package --workspace --locked
+      # No --locked: Cargo.lock is gitignored, so a fresh checkout has none.
+      - run: cargo package --workspace
