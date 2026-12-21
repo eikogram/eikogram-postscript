@@ -12,7 +12,11 @@ fn readme_links_to_data_regeneration_instructions() {
 #[test]
 fn readme_lists_all_workspace_crates() {
     let readme = include_str!("../../../README.adoc");
-    for name in ["postscript-core", "postscript-ffi", "claricle-ps"] {
+    for name in [
+        "eikogram-postscript-core",
+        "eikogram-postscript-ffi",
+        "eikogram-postscript",
+    ] {
         let item = format!("* `{}`", name);
         assert!(
             readme.lines().any(|line| line.starts_with(&item)),
@@ -27,9 +31,9 @@ fn readme_plan_links_the_eikogram_issue() {
     let readme = include_str!("../../../README.adoc");
     assert!(
         readme.contains(
-            "https://github.com/eikogram/postscript-rs/issues/1[eikogram/postscript-rs#1]"
+            "https://github.com/eikogram/eikogram-postscript-rs/issues/1[eikogram/eikogram-postscript-rs#1]"
         ),
-        "the Plan must link eikogram/postscript-rs#1"
+        "the Plan must link eikogram/eikogram-postscript-rs#1"
     );
     assert!(
         !readme.contains("claricle/postscript-rs#1"),

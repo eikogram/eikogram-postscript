@@ -11,8 +11,8 @@ cargo +nightly fuzz run dsc "$corpus" -- -max_total_time=60 -timeout=10
 ```
 
 CI uses a fresh corpus per target. The committed seeds are copies of files
-in `crates/postscript-core/tests/fixtures/focused` and `upstream`. The upstream
-license is in `crates/postscript-core/tests/fixtures/LICENSE.upstream`.
+in `crates/eikogram-postscript-core/tests/fixtures/focused` and `upstream`. The upstream
+license is in `crates/eikogram-postscript-core/tests/fixtures/LICENSE.upstream`.
 If a run finds a panic, add the minimized input as a named regression seed
 after fixing the cause. The core unit test replays every seed in both targets'
 input paths. Keep working corpora and generated crash artifacts out of git.

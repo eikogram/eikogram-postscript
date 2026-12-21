@@ -1,5 +1,5 @@
 [package]
-name = "postscript-fuzz"
+name = "eikogram-postscript-fuzz"
 version = "0.0.0"
 publish = false
 edition = "2021"
@@ -9,7 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-postscript-core = { path = "../crates/postscript-core" }
+eikogram-postscript-core = { path = "../crates/eikogram-postscript-core" }
 
 [[bin]]
 name = "tokenize"
