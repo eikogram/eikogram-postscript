@@ -8,7 +8,7 @@ require 'fileutils'
 require 'open3'
 
 # The git gem includes spec/fixtures even though the published gem excludes it.
-root = File.expand_path('../crates/postscript-core/tests/fixtures', __dir__)
+root = File.expand_path('../crates/eikogram-postscript-core/tests/fixtures', __dir__)
 spec = Gem.loaded_specs.fetch('postscript')
 revision = spec.source.revision
 abort 'postscript must be pinned to a full git SHA' unless revision.match?(/\A[0-9a-f]{40}\z/)
@@ -32,7 +32,7 @@ inputs.each do |path|
   File.binwrite(destination, bytes)
 end
 File.write(File.join(root, 'upstream.yml'), {
-  'repository' => 'https://github.com/claricle/postscript',
+  'repository' => 'https://github.com/eikogram/eikogram-postscript-ruby',
   'commit' => revision,
   'license' => 'BSD-2-Clause',
   'fixtures' => inputs

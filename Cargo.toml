@@ -2,9 +2,9 @@
 resolver = "2"
 exclude = ["fuzz"]
 members = [
-    "crates/postscript-core",
-    "crates/postscript-ffi",
-    "crates/claricle-ps",
+    "crates/eikogram-postscript-core",
+    "crates/eikogram-postscript-ffi",
+    "crates/eikogram-postscript",
 ]
 
 [workspace.package]

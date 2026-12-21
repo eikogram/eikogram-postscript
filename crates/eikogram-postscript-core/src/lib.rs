@@ -16,7 +16,7 @@
 //! reproduces the Ruby lexer's token stream byte-for-byte across the
 //! postscript gem's spec corpus (149 examples) and the postsvg
 //! consumption path. Until then the gem's hand-written lexer is the
-//! fallback (see claricle/postscript#4).
+//! fallback (see eikogram/eikogram-postscript-ruby#4).
 
 pub mod dsc;
 pub mod lexer;
@@ -28,7 +28,7 @@ pub use lexer::{tokenize, LexError};
 pub use token::{Token, TokenKind};
 
 #[cfg(test)]
-extern crate self as postscript_core;
+extern crate self as eikogram_postscript_core;
 
 #[cfg(test)]
 #[path = "../../../fuzz/replay.rs"]
