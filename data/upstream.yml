@@ -1,5 +1,5 @@
 # Regenerate and verify with data/vocabulary.rb; see data/README.adoc.
-repository: claricle/postscript
+repository: eikogram/eikogram-postscript-ruby
 commit: f097aa706cbae0d0ca7a4f9f1366c6f9e1ae5e50
 files:
   - data/guide_operators.yml

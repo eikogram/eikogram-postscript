@@ -11,14 +11,14 @@ cargo +nightly fuzz run dsc "$corpus" -- -max_total_time=60 -timeout=10
 cargo +nightly fuzz run ffi "$corpus" -- -max_total_time=60 -timeout=10
 ```
 
-The `ffi` target calls the C ABI of `postscript-ffi` on the raw bytes: tokenize,
+The `ffi` target calls the C ABI of `eikogram-postscript-ffi` on the raw bytes: tokenize,
 every token, the error, out-of-range indexes, the header, its view and custom
 keys, then frees each handle once. Any panic or sanitizer fault fails the run.
-`crates/postscript-ffi/tests/replay.rs` replays every seed through this path.
+`crates/eikogram-postscript-ffi/tests/replay.rs` replays every seed through this path.
 
 CI uses a fresh corpus per target. The committed seeds are copies of files
-in `crates/postscript-core/tests/fixtures/focused` and `upstream`. The upstream
-license is in `crates/postscript-core/tests/fixtures/LICENSE.upstream`.
+in `crates/eikogram-postscript-core/tests/fixtures/focused` and `upstream`. The upstream
+license is in `crates/eikogram-postscript-core/tests/fixtures/LICENSE.upstream`.
 If a run finds a panic, add the minimized input as a named regression seed
 after fixing the cause. The core unit test replays every seed in both targets'
 input paths. Keep working corpora and generated crash artifacts out of git.

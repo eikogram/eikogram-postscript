@@ -1,4 +1,4 @@
-use postscript_ffi::{
+use eikogram_postscript_ffi::{
     postscript_rs_error, postscript_rs_header, postscript_rs_header_custom,
     postscript_rs_header_custom_count, postscript_rs_header_free, postscript_rs_header_view,
     postscript_rs_result_free, postscript_rs_result_status, postscript_rs_token,
