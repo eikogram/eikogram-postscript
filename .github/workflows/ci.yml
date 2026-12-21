@@ -39,7 +39,7 @@ jobs:
               cargo fmt --all -- --check
               cargo clippy --workspace --all-targets --target x86_64-unknown-linux-musl -- -D warnings
               cargo test --workspace --target x86_64-unknown-linux-musl
-              cargo build -p postscript-ffi --target x86_64-unknown-linux-musl
+              cargo build -p eikogram-postscript-ffi --target x86_64-unknown-linux-musl
             '
       - uses: dtolnay/rust-toolchain@stable
         if: matrix.target != 'x86_64-unknown-linux-musl'
@@ -55,7 +55,7 @@ jobs:
         if: matrix.target != 'x86_64-unknown-linux-musl'
       - name: Build C shared and static libraries
         if: matrix.target != 'x86_64-unknown-linux-musl'
-        run: cargo build -p postscript-ffi --target ${{ matrix.target }}
+        run: cargo build -p eikogram-postscript-ffi --target ${{ matrix.target }}
 
   msrv:
     name: MSRV / Rust 1.85
@@ -67,7 +67,7 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.85
       - run: cargo build --workspace
       - run: cargo test --workspace
-      - run: cargo build -p postscript-ffi
+      - run: cargo build -p eikogram-postscript-ffi
 
   package:
     name: cargo package (dry run)
@@ -75,7 +75,7 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
-      # Packages and verifies every crate in dependency order (postscript-core
+      # Packages and verifies every crate in dependency order (eikogram-postscript-core
       # first), resolving sibling path deps through a local registry overlay.
       # No --locked: Cargo.lock is gitignored, so a fresh checkout has none.
       - run: cargo package --workspace

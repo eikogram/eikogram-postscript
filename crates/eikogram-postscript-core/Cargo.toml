@@ -1,5 +1,5 @@
 [package]
-name = "postscript-core"
+name = "eikogram-postscript-core"
 description = "PostScript tokenizer/parser producing the token/cst stream for the typed Model::Program (parity with the Ruby lexer + ast_builder)"
 version.workspace = true
 edition.workspace = true
@@ -11,7 +11,7 @@ homepage.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-documentation = "https://docs.rs/postscript-core"
+documentation = "https://docs.rs/eikogram-postscript-core"
 # The two tests/fixtures files are kept only because benches/tokenize.rs include_str!s them.
 include = ["src/**", "data/**", "benches/**", "tests/fixtures/upstream/ps2svg/file.ps", "tests/fixtures/upstream/ps2svg/new_tests/01_paths.ps"]
 

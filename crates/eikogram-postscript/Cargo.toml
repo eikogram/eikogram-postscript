@@ -1,0 +1,18 @@
+[package]
+name = "eikogram-postscript"
+description = "The eikogram PostScript crate: the published face of the eikogram-postscript-rs engine"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+rust-version.workspace = true
+repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/eikogram-postscript"
+include = ["src/**"]
+
+[dependencies]
+eikogram-postscript-core = { path = "../eikogram-postscript-core", version = "0.1.0" }

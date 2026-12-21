@@ -1,5 +1,5 @@
 ---
-repository: https://github.com/claricle/postscript
+repository: https://github.com/eikogram/eikogram-postscript-ruby
 commit: b066316aa09d9f3528711f41e86a206281db060b
 license: BSD-2-Clause
 fixtures:

@@ -3,7 +3,7 @@ name: fuzz
 on:
   pull_request:
     paths:
-      - 'crates/postscript-core/**'
+      - 'crates/eikogram-postscript-core/**'
       - 'fuzz/**'
       - 'Cargo.toml'
       - 'Cargo.lock'

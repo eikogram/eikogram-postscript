@@ -37,27 +37,40 @@ jobs:
           git -C candidate rev-parse HEAD
       - name: Memory gate
         working-directory: candidate
-        run: cargo test -p postscript-core --test memory
+        run: cargo test -p eikogram-postscript-core --test memory
       - name: Prepare identical benchmark harnesses
         # Separate harnesses let this gate benchmark main even before main has
         # Criterion. Both use the candidate's fixtures and benchmark source.
         run: |
           python3 - <<'PY'
           import os
+          import tomllib
           from pathlib import Path
           root = Path.cwd()
+
+          def core_crate(revision):
+              for manifest in sorted((root / revision / 'crates').glob('*/Cargo.toml')):
+                  package = tomllib.loads(manifest.read_text())['package']
+                  if package['name'].endswith('postscript-core'):
+                      return manifest.parent, package['name']
+              raise SystemExit(f'no postscript-core crate under {revision}/crates')
+
+          bench = core_crate('candidate')[0] / 'benches' / 'tokenize.rs'
           for revision in ('baseline', 'candidate'):
               harness = Path(os.environ['RUNNER_TEMP']) / revision
               harness.mkdir()
-              core = root / revision / 'crates/postscript-core'
-              bench = root / 'candidate/crates/postscript-core/benches/tokenize.rs'
+              core, package = core_crate(revision)
+              # The candidate crate is eikogram-postscript-core. A main baseline
+              # from before the rename still ships postscript-core, so alias
+              # that package under the candidate's crate name.
+              package_field = '' if package == 'eikogram-postscript-core' else f', package = "{package}"'
               (harness / 'Cargo.toml').write_text(f'''
           [package]
           name = "perf-harness"
           version = "0.0.0"
           edition = "2021"
           [dependencies]
-          postscript-core = {{ path = "{core}" }}
+          eikogram-postscript-core = {{ path = "{core}"{package_field} }}
           criterion = {{ version = "=0.5.1", default-features = false, features = ["cargo_bench_support"] }}
           [[bench]]
           name = "tokenize"
@@ -76,7 +89,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          path = Path('candidate/crates/postscript-core/benches/tokenize.rs')
+          path = Path('candidate/crates/eikogram-postscript-core/benches/tokenize.rs')
           source = path.read_text()
           original = 'b.iter(|| black_box(tokenize(black_box(source)).unwrap()));'
           assert source.count(original) == 1

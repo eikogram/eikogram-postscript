@@ -1,23 +1,25 @@
-= postscript-rs
+= eikogram-postscript-rs
 
 Rust workspace for the PostScript parser — the native core for the
-https://github.com/claricle/postscript[postscript] gem, mirroring the
+https://github.com/eikogram/eikogram-postscript-ruby[postscript] gem, mirroring the
 https://github.com/parsanol/parsanol-rs[parsanol rust/ruby pair]
 structure.
 
 == Crates
 
-* `postscript-core` — tokenizer/parser producing the token stream the
+* `eikogram-postscript-core` — tokenizer/parser producing the token stream the
   gem's AST builder consumes (parity gate: byte-for-byte token-stream
   equality with the Ruby lexer across the postscript spec corpus)
-* `postscript-ffi` — C ABI surface for the postscript gem's binding
+* `eikogram-postscript-ffi` — C ABI surface for the postscript gem's binding
+* `eikogram-postscript` — the published face of the engine, built on
+  `eikogram-postscript-core`
 
 == Position
 
 This workspace relates to the postscript gem the way emf-rs relates to
 the emf gem: it is the native core, and the gem stays the product.
 
-postscript-rs owns the tokenizer, the DSC header parsing, the operator
+eikogram-postscript-rs owns the tokenizer, the DSC header parsing, the operator
 vocabulary lookup, and the C ABI that the gem binds to.
 
 The gem keeps everything above the token stream in Ruby: `AstBuilder`,
@@ -34,20 +36,20 @@ See link:data/README.adoc[the data README] for instructions to regenerate `data/
 
 The parsanol `engine: :native` path in the gem is a separate thing. It
 runs the gem's grammar through parsanol's own native engine and does
-not use this workspace. postscript-rs is not part of that path and does
+not use this workspace. eikogram-postscript-rs is not part of that path and does
 not replace it.
 
 == Plan
 
-claricle/postscript-rs#1 tracks the roadmap for this repo: the position
+eikogram/eikogram-postscript-rs#1 tracks the roadmap for this repo: the position
 statement, coverage parity with the Ruby lexer, fuzzing, and
 qualification. The Ruby lexer stays the pure-Ruby fallback until parity
 is proven.
 
 == C ABI: tokens and DSC headers
 
-Build with `cargo build -p postscript-ffi` and include
-`crates/postscript-ffi/include/postscript_rs.h` in C/C++ consumers.
+Build with `cargo build -p eikogram-postscript-ffi` and include
+`crates/eikogram-postscript-ffi/include/postscript_rs.h` in C/C++ consumers.
 Pass UTF-8 source bytes and their length to `postscript_rs_tokenize`, then
 check `postscript_rs_result_status`. A successful result can be passed to
 `postscript_rs_header` to extract a document header using the core's
@@ -73,7 +75,7 @@ sentinels documented in the generated C header.
 
 The stable CI qualification matrix runs the workspace tests (including offline
 token/DSC parity and C ABI/header checks), formatting and Clippy, and builds
-`postscript-ffi` as both a shared library (`cdylib`) and a static library
+`eikogram-postscript-ffi` as both a shared library (`cdylib`) and a static library
 (`staticlib`) on every target below. Each test executable runs on the listed
 runner; these are not compile-only checks.
 
@@ -111,7 +113,7 @@ cargo test --test parity
 
 It prints `token parity: N/M`, where M counts input fixtures and N counts
 exactly matching streams or errors. Allowlisted mismatches remain in M but
-not N. `crates/postscript-core/tests/fixtures/allowlist.tsv` lists each known
+not N. `crates/eikogram-postscript-core/tests/fixtures/allowlist.tsv` lists each known
 divergence and its reason. Unlisted mismatches, missing or orphan goldens,
 missing allowlisted fixtures, and stale allowlist entries fail the test.
 Currently the two lone-`>` cases differ: Ruby raises an error and Rust skips
@@ -133,7 +135,7 @@ The generator copies every PS/EPS input from the pinned gem's
 `spec/fixtures/` into `tests/fixtures/upstream/`, records provenance in
 `tests/fixtures/upstream.yml`, and generates adjacent `.ps.json`/`.eps.json`
 goldens for upstream and `focused/` inputs. Paths here are relative to
-`crates/postscript-core/`. Focused cases cover names, numbers, delimiters,
+`crates/eikogram-postscript-core/`. Focused cases cover names, numbers, delimiters,
 byte positions, strings and escapes, hex strings, comments/DSC, and errors.
 Golden JSON has fixed key order and compact formatting: token records store
 `type`, `value` (an array of bytes, preserving non-UTF-8 decoded strings),
@@ -147,8 +149,8 @@ Run the Criterion benchmarks and allocation gate with:
 
 [source,sh]
 ----
-cargo bench -p postscript-core --bench tokenize -- --noplot
-cargo test -p postscript-core --test memory -- --nocapture
+cargo bench -p eikogram-postscript-core --bench tokenize -- --noplot
+cargo test -p eikogram-postscript-core --test memory -- --nocapture
 ----
 
 The benchmark uses the committed parity corpus: `01_paths.ps` (802 bytes),
@@ -232,7 +234,7 @@ Ruby oracle as described above, then run from this repository with Ruby 3.4.8:
 BUNDLE_GEMFILE=scripts/ruby_tokens.gemfile bundle exec ruby - <<'RUBY'
 require "benchmark"
 require "postscript"
-root = "crates/postscript-core/tests/fixtures/upstream/ps2svg"
+root = "crates/eikogram-postscript-core/tests/fixtures/upstream/ps2svg"
 medium = File.binread("#{root}/file.ps")
 inputs = {
   "small" => File.binread("#{root}/new_tests/01_paths.ps"),
