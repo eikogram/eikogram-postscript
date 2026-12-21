@@ -1,4 +1,2 @@
 # Fixture path<TAB>reason. Matching entries must be removed; missing entries fail.
-focused/extra-greater.ps	Ruby's lexer rejects the extra '>', so Ruby has no header while Rust extracts one.
-focused/lone-greater.ps	Ruby's lexer rejects the lone '>', so Ruby has no header while Rust extracts one.
 upstream/ps2svg/new_tests/11_level2_level3.ps	Ruby's AstBuilder rejects an unbalanced array, so Ruby has no header while Rust extracts one from the lexer stream.
