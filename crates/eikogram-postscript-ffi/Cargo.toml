@@ -1,6 +1,6 @@
 [package]
-name = "postscript-ffi"
-description = "C ABI surface for postscript-core (FFI consumers: the postscript gem binding)"
+name = "eikogram-postscript-ffi"
+description = "C ABI surface for eikogram-postscript-core (FFI consumers: the postscript gem binding)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -12,7 +12,7 @@ repository.workspace = true
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]
-postscript-core = { path = "../postscript-core" }
+eikogram-postscript-core = { path = "../eikogram-postscript-core", version = "0.1.0" }
 
 [dev-dependencies]
 cbindgen = "=0.29.2"

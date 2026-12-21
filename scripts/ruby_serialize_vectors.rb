@@ -6,7 +6,7 @@ require 'postscript'
 require 'json'
 require 'yaml'
 
-root = File.expand_path('../crates/postscript-core/tests/fixtures', __dir__)
+root = File.expand_path('../crates/eikogram-postscript-core/tests/fixtures', __dir__)
 revision = Gem.loaded_specs.fetch('postscript').source.revision
 abort 'Serializer pin differs from token parity pin' unless revision == YAML.safe_load_file(
   File.join(root, 'upstream.yml')

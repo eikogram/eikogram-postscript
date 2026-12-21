@@ -1,5 +1,5 @@
 [package]
-name = "postscript-core"
+name = "eikogram-postscript-core"
 description = "PostScript tokenizer/parser producing the token/cst stream for the typed Model::Program (parity with the Ruby lexer + ast_builder)"
 version.workspace = true
 edition.workspace = true

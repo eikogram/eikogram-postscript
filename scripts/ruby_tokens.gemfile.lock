@@ -1,5 +1,5 @@
 GIT
-  remote: https://github.com/claricle/postscript.git
+  remote: https://github.com/eikogram/eikogram-postscript-ruby.git
   revision: b066316aa09d9f3528711f41e86a206281db060b
   ref: b066316aa09d9f3528711f41e86a206281db060b
   specs:

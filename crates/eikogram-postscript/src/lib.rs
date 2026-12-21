@@ -1,8 +1,8 @@
-//! The claricle PostScript crate: the published face of the postscript-rs
+//! The eikogram PostScript crate: the published face of the eikogram-postscript-rs
 //! engine, re-exporting the PostScript lexer, the token stream, the
 //! Document Structuring Conventions (DSC) parser, and the serializer.
 
-pub use postscript_core::*;
+pub use eikogram_postscript_core::*;
 
 #[cfg(test)]
 mod tests {

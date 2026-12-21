@@ -4,7 +4,7 @@
 //! terminated, and remain valid until the handle is freed. No Rust panic may
 //! unwind across an ABI boundary; invalid foreign pointers remain caller errors.
 
-use postscript_core::{dsc::Header, tokenize, LexError, Token, TokenKind};
+use eikogram_postscript_core::{dsc::Header, tokenize, LexError, Token, TokenKind};
 use std::{
     os::raw::c_char,
     panic::{catch_unwind, AssertUnwindSafe},

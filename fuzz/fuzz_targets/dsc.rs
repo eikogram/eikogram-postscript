@@ -7,6 +7,6 @@ mod exercise;
 
 fuzz_target!(|bytes: &[u8]| exercise::exercise(bytes, |result| {
     if let Ok(tokens) = result {
-        let _ = postscript_core::dsc::Header::from_tokens(&tokens);
+        let _ = eikogram_postscript_core::dsc::Header::from_tokens(&tokens);
     }
 }));
