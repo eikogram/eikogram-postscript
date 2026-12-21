@@ -7,6 +7,12 @@ rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/postscript-core"
+include = ["src/**", "data/**", "benches/**", "tests/fixtures/upstream/ps2svg/file.ps", "tests/fixtures/upstream/ps2svg/new_tests/01_paths.ps"]
 
 [dependencies]
 thiserror = { workspace = true }

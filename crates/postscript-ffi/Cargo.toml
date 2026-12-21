@@ -7,12 +7,18 @@ rust-version.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/postscript-ffi"
+include = ["src/**", "include/**", "cbindgen.toml"]
 
 [lib]
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]
-postscript-core = { path = "../postscript-core" }
+postscript-core = { path = "../postscript-core", version = "0.1.0" }
 
 [dev-dependencies]
 cbindgen = "=0.29.2"

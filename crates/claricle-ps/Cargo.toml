@@ -6,6 +6,12 @@ edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/claricle-ps"
+include = ["src/**"]
 
 [dependencies]
 postscript-core = { path = "../postscript-core", version = "0.1.0" }

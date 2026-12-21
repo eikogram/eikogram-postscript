@@ -13,7 +13,11 @@ edition = "2021"
 rust-version = "1.85"
 authors = ["Ribose Inc. <open.source@ribose.com>"]
 license = "BSD-2-Clause"
-repository = "https://github.com/claricle/postscript-rs"
+repository = "https://github.com/eikogram/postscript-rs"
+homepage = "https://github.com/eikogram/postscript-rs"
+readme = "README.adoc"
+keywords = ["postscript", "tokenizer", "parser", "lexer", "ffi"]
+categories = ["parser-implementations", "text-processing"]
 
 [workspace.dependencies]
 # Shared dependencies

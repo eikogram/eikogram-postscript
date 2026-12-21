@@ -68,3 +68,13 @@ jobs:
       - run: cargo build --workspace
       - run: cargo test --workspace
       - run: cargo build -p postscript-ffi
+
+  package:
+    name: cargo package (dry run)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      # Packages and verifies every crate in dependency order (postscript-core
+      # first), resolving sibling path deps through a local registry overlay.
+      - run: cargo package --workspace --locked
