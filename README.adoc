@@ -44,6 +44,8 @@ statement, coverage parity with the Ruby lexer, fuzzing, and
 qualification. The Ruby lexer stays the pure-Ruby fallback until parity
 is proven.
 
+See link:CHANGELOG.adoc[the changelog] for what has landed so far.
+
 == C ABI: tokens and DSC headers
 
 Build with `cargo build -p postscript-ffi` and include

@@ -1,0 +1,80 @@
+= Changelog
+:repo: https://github.com/eikogram/postscript-rs
+
+All notable changes to this workspace are recorded here. The work is tracked
+in link:{repo}/issues/1[#1] (SOTA roadmap: position statement, coverage parity,
+fuzzing, qualification).
+
+== Unreleased
+
+Everything below is on `main` and not yet released. This is the work up to
+1.0.
+
+=== Position
+
+* README states the boundary with the Ruby `postscript` gem: this workspace is
+  the native core (tokenizer, DSC header parsing, operator vocabulary lookup,
+  C ABI) and the gem stays the product. `AstBuilder`, `Model::Operator` and
+  the `Serializer` remain in Ruby. ({repo}/pull/2[#2])
+* Workspace scaffold with `postscript-core` and `postscript-ffi`, following the
+  parsanol Rust/Ruby pair structure.
+
+=== Lexer parity
+
+* Token model and core lexer matching the Ruby `Lexer`: names, numbers,
+  delimiters and byte positions. ({repo}/pull/3[#3])
+* Lexer handles strings, hex strings, comments and DSC lines the way Ruby
+  does. ({repo}/pull/4[#4])
+* Token-stream parity harness compares complete token streams or errors
+  against Ruby goldens and prints a `token parity: N/M` coverage counter.
+  Known divergences (the two lone-`>` cases) are listed in `allowlist.tsv`.
+  ({repo}/pull/6[#6])
+
+=== Vocabulary
+
+* Operator vocabulary is generated from the gem's data files, with a coverage
+  counter. ({repo}/pull/5[#5])
+* The operators data ships inside `postscript-core` so the crate packages on
+  its own.
+
+=== DSC
+
+* DSC header parsing matches the Ruby `AstBuilder` at document scope:
+  BoundingBox, HiResBoundingBox, Title, Creator, CreationDate, pages,
+  LanguageLevel, EPSF and custom keys. ({repo}/pull/7[#7])
+
+=== Serialization
+
+* Canonical literal serialization, checked against vectors produced by the
+  Ruby implementation. ({repo}/pull/9[#9])
+
+=== Fuzzing
+
+* Fuzz targets for the tokenizer and DSC parser, plus a panic-free Clippy
+  gate. ({repo}/pull/10[#10])
+* Nightly fuzz time limits, sanitizer CI and replay of saved regression
+  inputs. ({repo}/pull/14[#14])
+
+=== Performance gates
+
+* Criterion benchmarks over the parity corpus, an allocation ceiling test and
+  a regression workflow that fails when mean time exceeds main's by more than
+  20%. ({repo}/pull/8[#8])
+
+=== Qualification
+
+* CI matrix across Linux x86_64 and ARM64 (glibc), Linux x86_64 (musl), macOS
+  ARM64 and x86_64, and Windows x86_64 (MSVC). It runs tests, formatting and
+  Clippy, and builds `postscript-ffi` as `cdylib` and `staticlib`. Rust 1.85
+  is declared and checked as the MSRV. ({repo}/pull/12[#12])
+
+=== C ABI
+
+* `postscript-ffi` exposes tokenizing and owned DSC headers over FFI with a
+  buffer protocol and a generated C header (`postscript_rs.h`).
+  ({repo}/pull/11[#11])
+
+=== claricle-ps
+
+* New `claricle-ps` crate, the published face of the PostScript engine.
+  (link:{repo}/commit/3a80abc[3a80abc], link:{repo}/commit/9b5b396[9b5b396])
