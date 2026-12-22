@@ -9,7 +9,7 @@ name: publish.yml
 #
 # Before this works, a crate owner must add a Trusted Publisher on
 # crates.io for `eikogram-postscript-core`, `eikogram-postscript`, `eikogram-postscript-ffi`:
-#   repository: eikogram/eikogram-postscript-rs
+#   repository: eikogram/eikogram-postscript
 #   workflow:   publish.yml
 #   environment: (leave empty)
 #
@@ -57,7 +57,7 @@ jobs:
           for crate in eikogram-postscript-core eikogram-postscript eikogram-postscript-ffi; do
             version=$(cargo metadata --no-deps --format-version 1 \
               | python3 -c 'import json, sys; d = json.load(sys.stdin); print(next(p["version"] for p in d["packages"] if p["name"] == sys.argv[1]))' "$crate")
-            if curl -fsS -A "eikogram/eikogram-postscript-rs publish workflow" \
+            if curl -fsS -A "eikogram/eikogram-postscript publish workflow" \
               "https://crates.io/api/v1/crates/$crate/$version" >/dev/null 2>&1; then
               echo "$crate $version is already on crates.io — nothing to publish"
             else

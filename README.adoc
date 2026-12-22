@@ -1,4 +1,4 @@
-= eikogram-postscript-rs
+= eikogram-postscript
 
 Rust workspace for the PostScript parser — the native core for the
 https://github.com/eikogram/eikogram-postscript-ruby[postscript] gem, mirroring the
@@ -17,7 +17,7 @@ structure.
 This workspace relates to the postscript gem the way emf-rs relates to
 the emf gem: it is the native core, and the gem stays the product.
 
-eikogram-postscript-rs owns the tokenizer, the DSC header parsing, the operator
+eikogram-postscript owns the tokenizer, the DSC header parsing, the operator
 vocabulary lookup, and the C ABI that the gem binds to.
 
 The gem keeps everything above the token stream in Ruby: `AstBuilder`,
@@ -34,12 +34,12 @@ See link:data/README.adoc[the data README] for instructions to regenerate `data/
 
 The parsanol `engine: :native` path in the gem is a separate thing. It
 runs the gem's grammar through parsanol's own native engine and does
-not use this workspace. eikogram-postscript-rs is not part of that path and does
+not use this workspace. eikogram-postscript is not part of that path and does
 not replace it.
 
 == Plan
 
-eikogram/eikogram-postscript-rs#1 tracks the roadmap for this repo: the position
+eikogram/eikogram-postscript#1 tracks the roadmap for this repo: the position
 statement, coverage parity with the Ruby lexer, fuzzing, and
 qualification. The Ruby lexer stays the pure-Ruby fallback until parity
 is proven.
