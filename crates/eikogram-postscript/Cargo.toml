@@ -1,6 +1,6 @@
 [package]
 name = "eikogram-postscript"
-description = "The eikogram PostScript crate: the published face of the eikogram-postscript-rs engine"
+description = "The eikogram PostScript crate: the published face of the eikogram-postscript engine"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true

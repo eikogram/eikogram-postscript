@@ -1,4 +1,4 @@
-//! The eikogram PostScript crate: the published face of the eikogram-postscript-rs
+//! The eikogram PostScript crate: the published face of the eikogram-postscript
 //! engine, re-exporting the PostScript lexer, the token stream, the
 //! Document Structuring Conventions (DSC) parser, and the serializer.
 
