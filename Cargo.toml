@@ -13,7 +13,7 @@ edition = "2021"
 rust-version = "1.85"
 authors = ["Ribose Inc. <open.source@ribose.com>"]
 license = "BSD-2-Clause"
-repository = "https://github.com/eikogram/eikogram-postscript-rs"
+repository = "https://github.com/eikogram/eikogram-postscript"
 
 [workspace.dependencies]
 # Shared dependencies

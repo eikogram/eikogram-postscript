@@ -31,9 +31,9 @@ fn readme_plan_links_the_eikogram_issue() {
     let readme = include_str!("../../../README.adoc");
     assert!(
         readme.contains(
-            "https://github.com/eikogram/eikogram-postscript-rs/issues/1[eikogram/eikogram-postscript-rs#1]"
+            "https://github.com/eikogram/eikogram-postscript/issues/1[eikogram/eikogram-postscript#1]"
         ),
-        "the Plan must link eikogram/eikogram-postscript-rs#1"
+        "the Plan must link eikogram/eikogram-postscript#1"
     );
     assert!(
         !readme.contains("claricle/postscript-rs#1"),
