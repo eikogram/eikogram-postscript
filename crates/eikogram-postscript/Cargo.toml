@@ -1,11 +1,13 @@
 [package]
 name = "eikogram-postscript"
-description = "The eikogram PostScript crate: the published face of the eikogram-postscript-rs engine"
-version.workspace = true
+description = "The eikogram PostScript crate: the published face of the eikogram-postscript engine, with the page model and its Eikogram Drawing Model projection"
+version = "0.1.1"
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
 repository.workspace = true
 
 [dependencies]
+eikogram = "0.1.0"
 eikogram-postscript-core = { path = "../eikogram-postscript-core", version = "0.1.0" }
+thiserror = { workspace = true }
