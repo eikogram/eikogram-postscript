@@ -68,3 +68,14 @@ jobs:
       - run: cargo build --workspace
       - run: cargo test --workspace
       - run: cargo build -p eikogram-postscript-ffi
+
+  package:
+    name: cargo package (dry run)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: dtolnay/rust-toolchain@stable
+      # Packages and verifies every crate in dependency order (eikogram-postscript-core
+      # first), resolving sibling path deps through a local registry overlay.
+      # No --locked: Cargo.lock is gitignored, so a fresh checkout has none.
+      - run: cargo package --workspace
