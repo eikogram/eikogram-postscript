@@ -10,6 +10,7 @@ cargo-fuzz = true
 [dependencies]
 libfuzzer-sys = "0.4"
 eikogram-postscript-core = { path = "../crates/eikogram-postscript-core" }
+eikogram-postscript-ffi = { path = "../crates/eikogram-postscript-ffi" }
 
 [[bin]]
 name = "tokenize"
@@ -21,6 +22,13 @@ bench = false
 [[bin]]
 name = "dsc"
 path = "fuzz_targets/dsc.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ffi"
+path = "fuzz_targets/ffi.rs"
 test = false
 doc = false
 bench = false
