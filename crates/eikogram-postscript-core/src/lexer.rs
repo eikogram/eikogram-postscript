@@ -1,11 +1,28 @@
+//! The PostScript lexer, following the Ruby gem's `Lexer` rules.
+
 use crate::token::{Token, TokenKind};
 
 /// Ruby's lexer message and its one-based (line, byte column) position.
+///
+/// Fields may be added in a minor release; build one with [`LexError::new`].
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 #[error("{message}")]
+#[non_exhaustive]
 pub struct LexError {
+    /// The message Ruby's lexer raises for the same input.
     pub message: String,
+    /// One-based `(line, byte column)` where the error was found.
     pub source_position: (usize, usize),
+}
+
+impl LexError {
+    /// An error with the given message and one-based `(line, column)`.
+    pub fn new(message: impl Into<String>, source_position: (usize, usize)) -> Self {
+        Self {
+            message: message.into(),
+            source_position,
+        }
+    }
 }
 
 /// Tokenize PostScript using Ruby's lexer rules, retaining numeric spellings

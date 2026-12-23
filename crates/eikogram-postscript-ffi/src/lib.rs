@@ -59,6 +59,8 @@ impl From<TokenKind> for PostscriptRsTokenKind {
             TokenKind::String => Self::String,
             TokenKind::HexString => Self::HexString,
             TokenKind::Dsc => Self::Dsc,
+            // A kind added to the core after this ABI has no stable identifier.
+            _ => Self::Invalid,
         }
     }
 }
@@ -177,10 +179,7 @@ impl PostscriptRsResult {
         Self {
             status: PostscriptRsStatus::InvalidInput,
             tokens: Vec::new(),
-            error: Some(LexError {
-                message: message.into(),
-                source_position: (0, 0),
-            }),
+            error: Some(LexError::new(message, (0, 0))),
         }
     }
 }
