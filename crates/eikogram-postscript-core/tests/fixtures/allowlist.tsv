@@ -1,3 +1,1 @@
 # Fixture path<TAB>reason. Matching entries must be removed; missing entries fail.
-focused/lone-greater.ps	Ruby b066316 raises unexpected '>' at the lone byte; Rust currently skips it (inherited delimiter behavior).
-focused/extra-greater.ps	Ruby b066316 raises unexpected '>' after the dictionary close; Rust currently skips it (inherited delimiter behavior).

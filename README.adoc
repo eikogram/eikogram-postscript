@@ -114,8 +114,8 @@ exactly matching streams or errors. Allowlisted mismatches remain in M but
 not N. `crates/eikogram-postscript-core/tests/fixtures/allowlist.tsv` lists each known
 divergence and its reason. Unlisted mismatches, missing or orphan goldens,
 missing allowlisted fixtures, and stale allowlist entries fail the test.
-Currently the two lone-`>` cases differ: Ruby raises an error and Rust skips
-the byte. No lexer behavior is changed by this harness.
+Every fixture currently matches, so the allowlist is empty. No lexer behavior
+is changed by this harness.
 
 To install the development-only Ruby oracle and regenerate:
 
