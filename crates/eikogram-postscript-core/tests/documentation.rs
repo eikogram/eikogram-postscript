@@ -57,8 +57,14 @@ fn readme_plan_links_the_eikogram_issue() {
     );
 }
 
-fn qualification_note() -> &'static str {
-    include_str!("../../../QUALIFICATION.adoc")
+/// Checkouts on Windows may convert line endings to CRLF; the checks below
+/// match multi-line text, so compare against LF-only text.
+fn lf(text: &str) -> String {
+    text.replace("\r\n", "\n")
+}
+
+fn qualification_note() -> String {
+    lf(include_str!("../../../QUALIFICATION.adoc"))
 }
 
 #[test]
@@ -136,7 +142,7 @@ fn qualification_note_gives_the_lag_of_every_pin() {
 
 #[test]
 fn qualification_note_gives_a_result_for_every_roadmap_row() {
-    let readme = include_str!("../../../README.adoc");
+    let readme = lf(include_str!("../../../README.adoc"));
     let note = qualification_note();
     let table = readme
         .split("=== Roadmap status")
