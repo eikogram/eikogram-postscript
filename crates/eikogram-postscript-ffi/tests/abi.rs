@@ -18,6 +18,12 @@ fn version_comes_from_the_package() {
 }
 
 #[test]
+fn version_is_1_0_0() {
+    let version = unsafe { CStr::from_ptr(postscript_rs_version()) };
+    assert_eq!(version.to_bytes(), b"1.0.0");
+}
+
+#[test]
 fn tokens_preserve_all_kinds_values_positions_and_literal_flags() {
     let source = b"1 add /name [] {} << >> (\\377\\000) <aB>\n%%Title: test\n".to_vec();
     unsafe {
