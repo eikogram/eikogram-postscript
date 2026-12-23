@@ -11,8 +11,8 @@ structure.
   gem's AST builder consumes (parity gate: byte-for-byte token-stream
   equality with the Ruby lexer across the postscript spec corpus)
 * `eikogram-postscript-ffi` — C ABI surface for the postscript gem's binding
-* `eikogram-postscript` — the published face of the engine: the crate users
-  depend on, built on `eikogram-postscript-core`
+* `eikogram-postscript` — the published face of the engine, built on
+  `eikogram-postscript-core`
 
 == Position
 
