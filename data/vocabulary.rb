@@ -46,11 +46,15 @@ levels.each do |name, level|
   abort "Missing or invalid level for #{name}" unless [1, 2, 3].include?(level)
 end
 export = "#{JSON.pretty_generate(levels)}\n"
-destination = File.join(__dir__, 'operators.json')
-if mode == '--write'
-  File.write(destination, export)
-else
-  abort 'data/operators.json differs from pinned upstream; regenerate with --write' unless
-    File.binread(destination) == export
+# The core crate embeds its own copy so `cargo package` can ship it.
+destinations = %w[data/operators.json crates/eikogram-postscript-core/data/operators.json]
+destinations.each do |relative|
+  destination = File.expand_path(relative, File.dirname(__dir__))
+  if mode == '--write'
+    File.write(destination, export)
+  else
+    abort "#{relative} differs from pinned upstream; regenerate with --write" unless
+      File.binread(destination) == export
+  end
 end
 puts "#{mode.delete_prefix('--')}: #{levels.size} operators match #{pin.fetch('repository')}@#{pin.fetch('commit')}"

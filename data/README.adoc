@@ -29,6 +29,11 @@ blobs and fails on any byte difference. To update the vocabulary, update the
 commit in `upstream.yml`, then run the write and check commands above. Do not
 edit `operators.json` by hand.
 
+The script writes the export twice, byte for byte: `data/operators.json` and
+`crates/eikogram-postscript-core/data/operators.json`, the copy the core crate
+packages. `--check` compares both. CI runs `--check` and the coverage test in
+the `vocabulary` job.
+
 Rust embeds the export using `include_str!`. Its reader accepts the canonical
 one-entry-per-line JSON produced by the script: unescaped printable ASCII
 names and integer levels 1 through 3. The generator rejects unsupported input.
