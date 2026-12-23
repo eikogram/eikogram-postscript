@@ -172,6 +172,37 @@ so it can build the shared library.
 Its executables and shared library therefore require the musl runtime; this
 job does not qualify fully static executables.
 
+== Releases
+
+`.github/workflows/release.yml` builds `eikogram-postscript-ffi` in release
+mode for the six targets above and packs each one as
+`postscript-rs-<version>-<target>.tar.gz` (`.zip` for
+`x86_64-pc-windows-msvc`):
+
+----
+postscript-rs-<version>-<target>/
+  lib/                     shared and static library:
+                           libeikogram_postscript_ffi.so + .a (Linux),
+                           libeikogram_postscript_ffi.dylib + .a (macOS),
+                           eikogram_postscript_ffi.dll + .dll.lib import
+                           library + .lib static library (Windows)
+  include/postscript_rs.h
+  LICENSE.txt
+  README.adoc
+  SHA256SUMS               checksums of the files above
+----
+
+Each archive comes with `<archive>.sha256`, and a combined `SHA256SUMS`
+covers all six archives. Check a download with
+`sha256sum --check --ignore-missing SHA256SUMS` (`shasum -a 256 --check` on
+macOS).
+
+Only a pushed `v*` tag attaches the archives to a draft GitHub release, which
+a maintainer then publishes by hand. A manual run (`workflow_dispatch`) or a
+pull request that changes the workflow is a dry run: it uploads the files as
+workflow artifacts only. Nothing goes to crates.io. See
+link:RELEASING.adoc[RELEASING.adoc] for the steps.
+
 == Token-stream parity
 
 The offline gate compares complete token streams (or lexer errors) against

@@ -1,9 +1,11 @@
 name: release
 
-# Builds postscript-ffi in release mode on the ci.yml target matrix and packages
-# each target as postscript-rs-<version>-<target>.tar.gz (.zip on Windows) with a
-# combined SHA256SUMS. Tags attach the archives to a draft GitHub release; manual
-# runs (and PRs that change this file) only upload workflow artifacts.
+# Builds eikogram-postscript-ffi in release mode on the ci.yml target matrix and
+# packages each target as postscript-rs-<version>-<target>.tar.gz (.zip on
+# Windows) with a SHA256SUMS inside (over its files), a <archive>.sha256 beside it
+# and a combined SHA256SUMS. Only a v* tag attaches them to a draft GitHub
+# release; manual runs (and PRs that change this file) only upload workflow
+# artifacts.
 # Nothing here publishes to crates.io. See RELEASING.adoc.
 
 on:
@@ -27,7 +29,11 @@ jobs:
       - id: version
         run: |
           version=$(cargo metadata --no-deps --format-version 1 \
-            | jq -r '.packages[] | select(.name == "postscript-ffi") | .version')
+            | jq -r '.packages[] | select(.name == "eikogram-postscript-ffi") | .version')
+          if [ -z "$version" ] || [ "$version" = null ]; then
+            echo "::error::eikogram-postscript-ffi not found in cargo metadata"
+            exit 1
+          fi
           if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
             echo "::error::tag $GITHUB_REF_NAME does not match workspace version $version"
             exit 1
@@ -71,7 +77,7 @@ jobs:
             --env 'RUSTFLAGS=-C target-feature=-crt-static' \
             rust:alpine sh -ec '
               apk add --no-cache build-base
-              cargo build --release -p postscript-ffi --target x86_64-unknown-linux-musl
+              cargo build --release -p eikogram-postscript-ffi --target x86_64-unknown-linux-musl
             '
       - uses: dtolnay/rust-toolchain@stable
         if: matrix.target != 'x86_64-unknown-linux-musl'
@@ -79,32 +85,40 @@ jobs:
           targets: ${{ matrix.target }}
       - name: Build
         if: matrix.target != 'x86_64-unknown-linux-musl'
-        run: cargo build --release -p postscript-ffi --target "$TARGET"
+        run: cargo build --release -p eikogram-postscript-ffi --target "$TARGET"
       - name: Package
         run: |
+          sha256() {
+            if command -v sha256sum > /dev/null; then sha256sum "$@"; else shasum -a 256 "$@"; fi
+          }
           case "$TARGET" in
-            *-windows-*) libs="postscript_ffi.dll postscript_ffi.dll.lib postscript_ffi.lib" ;;
-            *-apple-*)   libs="libpostscript_ffi.dylib libpostscript_ffi.a" ;;
-            *)           libs="libpostscript_ffi.so libpostscript_ffi.a" ;;
+            *-windows-*) libs="eikogram_postscript_ffi.dll eikogram_postscript_ffi.dll.lib eikogram_postscript_ffi.lib" ;;
+            *-apple-*)   libs="libeikogram_postscript_ffi.dylib libeikogram_postscript_ffi.a" ;;
+            *)           libs="libeikogram_postscript_ffi.so libeikogram_postscript_ffi.a" ;;
           esac
           name="postscript-rs-$VERSION-$TARGET"
           mkdir -p "dist/$name/lib" "dist/$name/include"
           for lib in $libs; do
             cp "target/$TARGET/release/$lib" "dist/$name/lib/"
           done
-          cp crates/postscript-ffi/include/postscript_rs.h "dist/$name/include/"
+          cp crates/eikogram-postscript-ffi/include/postscript_rs.h "dist/$name/include/"
           cp LICENSE.txt README.adoc "dist/$name/"
+          (cd "dist/$name" && sha256 lib/* include/* LICENSE.txt README.adoc > SHA256SUMS)
           cd dist
           case "$TARGET" in
             *-windows-*) 7z a -tzip "$name.zip" "$name" > /dev/null; archive="$name.zip" ;;
             *)           tar -czf "$name.tar.gz" "$name"; archive="$name.tar.gz" ;;
           esac
+          sha256 "$archive" > "$archive.sha256"
           echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
-          ls -l "$name"/* "$archive"
+          ls -l "$name"/* "$archive" "$archive.sha256"
+          cat "$name/SHA256SUMS" "$archive.sha256"
       - uses: actions/upload-artifact@v4
         with:
           name: archive-${{ matrix.target }}
-          path: dist/${{ env.ARCHIVE }}
+          path: |
+            dist/${{ env.ARCHIVE }}
+            dist/${{ env.ARCHIVE }}.sha256
           if-no-files-found: error
 
   checksums:
@@ -122,26 +136,29 @@ jobs:
       - name: Check archives and write SHA256SUMS
         working-directory: dist
         run: |
-          count=$(ls postscript-rs-* | wc -l)
-          if [ "$count" -ne 6 ]; then
-            echo "::error::expected 6 archives, found $count"
+          shopt -s nullglob
+          archives=(postscript-rs-*.tar.gz postscript-rs-*.zip)
+          if [ "${#archives[@]}" -ne 6 ]; then
+            echo "::error::expected 6 archives, found ${#archives[@]}"
             exit 1
           fi
-          for archive in postscript-rs-*; do
+          for archive in "${archives[@]}"; do
+            sha256sum --check "$archive.sha256" \
+              || { echo "::error::$archive does not match $archive.sha256"; exit 1; }
             case "$archive" in
               *.zip)    listing=$(unzip -Z1 "$archive") ;;
               *.tar.gz) listing=$(tar -tzf "$archive") ;;
             esac
-            for want in include/postscript_rs.h LICENSE.txt README.adoc; do
+            for want in include/postscript_rs.h LICENSE.txt README.adoc SHA256SUMS; do
               grep -q "/$want\$" <<< "$listing" || { echo "::error::$archive lacks $want"; exit 1; }
             done
             # One shared and one static library per archive.
-            grep -Eq '/lib/(lib)?postscript_ffi\.(so|dylib|dll)$' <<< "$listing" \
+            grep -Eq '/lib/(lib)?eikogram_postscript_ffi\.(so|dylib|dll)$' <<< "$listing" \
               || { echo "::error::$archive lacks the shared library"; exit 1; }
-            grep -Eq '/lib/(libpostscript_ffi\.a|postscript_ffi\.lib)$' <<< "$listing" \
+            grep -Eq '/lib/(libeikogram_postscript_ffi\.a|eikogram_postscript_ffi\.lib)$' <<< "$listing" \
               || { echo "::error::$archive lacks the static library"; exit 1; }
           done
-          sha256sum postscript-rs-* > SHA256SUMS
+          sha256sum "${archives[@]}" > SHA256SUMS
           cat SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
@@ -151,7 +168,8 @@ jobs:
 
   draft-release:
     name: draft GitHub release
-    if: github.ref_type == 'tag'
+    # Only a pushed v* tag publishes; a manual run on a tag ref stays a dry run.
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
     needs: checksums
     runs-on: ubuntu-24.04
     permissions:
