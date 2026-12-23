@@ -39,10 +39,62 @@ not replace it.
 
 == Plan
 
-eikogram/eikogram-postscript#1 tracks the roadmap for this repo: the position
-statement, coverage parity with the Ruby lexer, fuzzing, and
-qualification. The Ruby lexer stays the pure-Ruby fallback until parity
-is proven.
+eikogram/eikogram-postscript#1 tracks the roadmap for this repo: the
+position statement, coverage parity with the Ruby lexer, fuzzing, and
+qualification. The SOTA items are eikogram/eikogram.github.io#28, #29,
+#31, #38, #39, #23 and #25. The Ruby lexer stays the pure-Ruby fallback
+until parity is proven.
+
+=== Roadmap status
+
+[cols="2,1,3",options="header"]
+|===
+| Work item | State | Evidence
+
+| Token-stream parity with the Ruby lexer
+| done
+| `cargo test -p eikogram-postscript-core --test parity -- --nocapture` prints `token parity: N/M`
+
+| DSC header parity
+| done
+| `cargo test -p eikogram-postscript-core --test dsc_parity -- --nocapture` prints `DSC parity: N/M`
+
+| Operator vocabulary coverage
+| done
+| `cargo test -p eikogram-postscript-core --test vocabulary_coverage -- --nocapture` prints `operator coverage: N/M`
+
+| Canonical literal serialization
+| done
+| `cargo test -p eikogram-postscript-core --test serialize_vectors`
+
+| C ABI (tokens and DSC headers)
+| done
+| `cargo test -p eikogram-postscript-ffi --test abi`
+
+| Fuzzing with nightly limits and regression replay
+| done
+| `.github/workflows/fuzz.yml`
+
+| Sanitizer CI
+| done
+| `.github/workflows/sanitizers.yml`
+
+| Performance and memory gates
+| done
+| `.github/workflows/perf.yml`, `cargo test -p eikogram-postscript-core --test memory`
+
+| OS and architecture qualification matrix
+| done
+| `.github/workflows/ci.yml` (matrix)
+|===
+
+=== Canonical serialization
+
+Literal serialization in `eikogram-postscript-core` matches the vectors produced
+by Ruby (`ruby_literal_vectors` in `serialize_vectors`), and the token
+writer keeps source spellings. The program-level `Serializer` stays in
+the gem, as described in the Position section: this workspace does not
+build an AST or a model.
 
 == C ABI: tokens and DSC headers
 
