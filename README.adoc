@@ -102,6 +102,9 @@ writer keeps source spellings. The program-level `Serializer` stays in
 the gem, as described in the Position section: this workspace does not
 build an AST or a model.
 
+See link:QUALIFICATION.adoc[the qualification note] for the measured counters,
+the lag of each Ruby pin in commits, and a pass/fail result per roadmap row.
+
 See link:CHANGELOG.adoc[the changelog] for what has landed so far.
 
 == C ABI: tokens and DSC headers

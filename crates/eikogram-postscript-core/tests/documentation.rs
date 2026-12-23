@@ -57,6 +57,112 @@ fn readme_plan_links_the_eikogram_issue() {
     );
 }
 
+fn qualification_note() -> &'static str {
+    include_str!("../../../QUALIFICATION.adoc")
+}
+
+#[test]
+fn readme_links_the_qualification_note() {
+    let readme = include_str!("../../../README.adoc");
+    assert!(
+        readme.contains("link:QUALIFICATION.adoc["),
+        "the README must link QUALIFICATION.adoc"
+    );
+}
+
+#[test]
+fn qualification_note_gives_the_three_counters_with_values() {
+    let note = qualification_note();
+    for name in ["token parity", "DSC parity", "operator coverage"] {
+        let prefix = format!("{name}: ");
+        let value = note
+            .lines()
+            .find_map(|line| line.split(&prefix).nth(1).filter(|_| line.starts_with('|')))
+            .unwrap_or_else(|| panic!("the note must give a value for `{name}`"));
+        let (n, m) = value
+            .trim()
+            .trim_end_matches('|')
+            .trim()
+            .split_once('/')
+            .unwrap_or_else(|| panic!("`{name}` must read N/M"));
+        let n: u32 = n
+            .parse()
+            .unwrap_or_else(|_| panic!("`{name}` N must be a number"));
+        let m: u32 = m
+            .parse()
+            .unwrap_or_else(|_| panic!("`{name}` M must be a number"));
+        assert!(m > 0 && n <= m, "`{name}` {n}/{m} is not a valid counter");
+    }
+}
+
+#[test]
+fn qualification_note_gives_the_lag_of_every_pin() {
+    let note = qualification_note();
+    assert!(
+        note.contains("main @\n`") || note.contains("main @ `"),
+        "the note must name the main head it measured against"
+    );
+    let mut pins = Vec::new();
+    for source in [
+        include_str!("../../../data/upstream.yml"),
+        include_str!("fixtures/upstream.yml"),
+        include_str!("../../../scripts/ruby_tokens.gemfile.lock"),
+    ] {
+        let sha = source
+            .split(|c: char| !c.is_ascii_hexdigit())
+            .find(|word| word.len() == 40)
+            .expect("each pin file names a full commit");
+        if !pins.contains(&sha) {
+            pins.push(sha);
+        }
+    }
+    for pin in pins {
+        let row = note
+            .lines()
+            .find(|line| line.starts_with('|') && line.contains(pin))
+            .unwrap_or_else(|| panic!("the note must list pin {pin}"));
+        let lag = note
+            .lines()
+            .skip_while(|line| *line != row)
+            .take(6)
+            .any(|line| line.contains("commits behind main") || line.contains("not on main"));
+        assert!(lag, "pin {pin} needs a lag in commits or `not on main`");
+        assert!(
+            note.contains(&format!("git rev-list --count {pin}..origin/main")),
+            "pin {pin} needs the command that measured its lag"
+        );
+    }
+}
+
+#[test]
+fn qualification_note_gives_a_result_for_every_roadmap_row() {
+    let readme = include_str!("../../../README.adoc");
+    let note = qualification_note();
+    let table = readme
+        .split("=== Roadmap status")
+        .nth(1)
+        .and_then(|rest| rest.split("|===").nth(1))
+        .expect("the README has a roadmap table");
+    let items: Vec<&str> = table
+        .split("\n\n")
+        .filter_map(|block| block.lines().find(|l| l.starts_with("| ")))
+        .map(|l| l.trim_start_matches("| ").trim())
+        .filter(|l| !l.starts_with("Work item"))
+        .collect();
+    assert!(items.len() >= 9, "expected the roadmap rows, got {items:?}");
+    for item in items {
+        let result = note
+            .lines()
+            .skip_while(|line| *line != format!("| {item}"))
+            .nth(1)
+            .unwrap_or_else(|| panic!("the note must have a row for `{item}`"));
+        assert!(
+            ["| pass", "| fail", "| CI only"].contains(&result),
+            "`{item}` needs pass, fail or CI only, got `{result}`"
+        );
+    }
+}
+
 #[test]
 fn readme_does_not_claim_lone_greater_divergence_absent_from_the_allowlist() {
     let readme = include_str!("../../../README.adoc");
