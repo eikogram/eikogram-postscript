@@ -18,8 +18,6 @@
 //! This module knows PostScript operators only; it carries no eikogram
 //! concepts. The projection lives in [`crate::eikogram`].
 
-use std::collections::BTreeSet;
-
 use eikogram_postscript_core::dsc::Header;
 use eikogram_postscript_core::serialize::emit_string;
 use eikogram_postscript_core::{tokenize, LexError, Token, TokenKind};
@@ -332,18 +330,12 @@ impl Page {
 /// The module-level DSC header for a document with the given dimensions.
 #[must_use]
 pub fn page_header(width: f64, height: f64) -> Header {
-    Header {
-        bounding_box: Some([0.0, 0.0, width, height]),
-        hires_bounding_box: None,
-        title: None,
-        creator: Some(format!("eikogram-postscript {}", env!("CARGO_PKG_VERSION")).into_bytes()),
-        creation_date: None,
-        page_count: None,
-        pages: None,
-        language_level: Some("3".to_string()),
-        epsf: false,
-        custom: BTreeSet::new(),
-    }
+    let mut header = Header::default();
+    header.bounding_box = Some([0.0, 0.0, width, height]);
+    header.creator =
+        Some(format!("eikogram-postscript {}", env!("CARGO_PKG_VERSION")).into_bytes());
+    header.language_level = Some("3".to_string());
+    header
 }
 
 // ---------------------------------------------------------------------------
@@ -426,6 +418,9 @@ impl<'a> Parser<'a> {
                     let keyword = String::from_utf8_lossy(&token.value).into_owned();
                     self.index += 1;
                     self.operator(&keyword);
+                }
+                _ => {
+                    self.index += 1;
                 }
             }
         }
