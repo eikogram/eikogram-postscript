@@ -45,9 +45,9 @@ impl Lexer<'_> {
                 b'>' if self.source.get(self.offset.saturating_add(1)) == Some(&b'>') => {
                     self.emit_delimiter(TokenKind::DictClose, 2);
                 }
-                b'>' => {
-                    self.advance();
-                }
+                // Ruby has no lone '>' token: it only closes a hex string or
+                // forms '>>', so anywhere else it is a syntax error.
+                b'>' => return Err(self.error("unexpected '>'", self.position())),
                 b')' => {
                     return Err(
                         self.error("unbalanced ')' outside a string literal", self.position())
@@ -582,7 +582,7 @@ mod tests {
             ]
         );
         error("/x)", "unbalanced ')' outside a string literal", (1, 3));
-        assert_eq!(tokenize("/x>").unwrap(), vec![token(Name, b"x", 1, 1)]);
+        error("/x>", "unexpected '>'", (1, 3));
     }
 
     #[test]
@@ -625,16 +625,11 @@ mod tests {
     }
 
     #[test]
-    fn lone_greater_than_is_skipped_without_affecting_dictionary_closes() {
-        assert_eq!(
-            tokenize("1 > 2").unwrap(),
-            vec![token(Number, b"1", 1, 1), token(Number, b"2", 1, 5)]
-        );
-        assert!(tokenize(">").unwrap().is_empty());
-        assert_eq!(
-            tokenize(">>>").unwrap(),
-            vec![token(DictClose, b">>", 1, 1)]
-        );
+    fn stray_greater_than_raises_ruby_error_without_affecting_dictionary_closes() {
+        error("1 > 2", "unexpected '>'", (1, 3));
+        error(">", "unexpected '>'", (1, 1));
+        error(">>>", "unexpected '>'", (1, 3));
+        error("é\n <4f> >", "unexpected '>'", (2, 7));
         assert_eq!(
             tokenize(">>>>").unwrap(),
             vec![token(DictClose, b">>", 1, 1), token(DictClose, b">>", 1, 3),]

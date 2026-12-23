@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - 'crates/eikogram-postscript-core/**'
+      - 'crates/eikogram-postscript-ffi/**'
       - 'fuzz/**'
       - 'Cargo.toml'
       - 'Cargo.lock'
@@ -21,7 +22,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        target: [tokenize, dsc]
+        target: [tokenize, dsc, ffi]
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@nightly

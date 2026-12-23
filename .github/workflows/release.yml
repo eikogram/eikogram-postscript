@@ -1,0 +1,176 @@
+name: release
+
+# Builds postscript-ffi in release mode on the ci.yml target matrix and packages
+# each target as postscript-rs-<version>-<target>.tar.gz (.zip on Windows) with a
+# combined SHA256SUMS. Tags attach the archives to a draft GitHub release; manual
+# runs (and PRs that change this file) only upload workflow artifacts.
+# Nothing here publishes to crates.io. See RELEASING.adoc.
+
+on:
+  push:
+    tags: [ 'v*' ]
+  workflow_dispatch:
+  pull_request:
+    paths: [ .github/workflows/release.yml ]
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    name: resolve version
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+      - id: version
+        run: |
+          version=$(cargo metadata --no-deps --format-version 1 \
+            | jq -r '.packages[] | select(.name == "postscript-ffi") | .version')
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$version" ]; then
+            echo "::error::tag $GITHUB_REF_NAME does not match workspace version $version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    name: package / ${{ matrix.target }}
+    needs: version
+    strategy:
+      fail-fast: false
+      matrix:
+        # Same targets as ci.yml.
+        include:
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+          - os: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+          - os: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+          - os: macos-15
+            target: aarch64-apple-darwin
+          - os: macos-15-intel
+            target: x86_64-apple-darwin
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+    runs-on: ${{ matrix.os }}
+    env:
+      TARGET: ${{ matrix.target }}
+      VERSION: ${{ needs.version.outputs.version }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build in Alpine (musl)
+        if: matrix.target == 'x86_64-unknown-linux-musl'
+        run: |
+          # Dynamic CRT linking is required for musl to emit the cdylib.
+          docker run --rm --volume "$GITHUB_WORKSPACE:/workspace" --workdir /workspace \
+            --env 'RUSTFLAGS=-C target-feature=-crt-static' \
+            rust:alpine sh -ec '
+              apk add --no-cache build-base
+              cargo build --release -p postscript-ffi --target x86_64-unknown-linux-musl
+            '
+      - uses: dtolnay/rust-toolchain@stable
+        if: matrix.target != 'x86_64-unknown-linux-musl'
+        with:
+          targets: ${{ matrix.target }}
+      - name: Build
+        if: matrix.target != 'x86_64-unknown-linux-musl'
+        run: cargo build --release -p postscript-ffi --target "$TARGET"
+      - name: Package
+        run: |
+          case "$TARGET" in
+            *-windows-*) libs="postscript_ffi.dll postscript_ffi.dll.lib postscript_ffi.lib" ;;
+            *-apple-*)   libs="libpostscript_ffi.dylib libpostscript_ffi.a" ;;
+            *)           libs="libpostscript_ffi.so libpostscript_ffi.a" ;;
+          esac
+          name="postscript-rs-$VERSION-$TARGET"
+          mkdir -p "dist/$name/lib" "dist/$name/include"
+          for lib in $libs; do
+            cp "target/$TARGET/release/$lib" "dist/$name/lib/"
+          done
+          cp crates/postscript-ffi/include/postscript_rs.h "dist/$name/include/"
+          cp LICENSE.txt README.adoc "dist/$name/"
+          cd dist
+          case "$TARGET" in
+            *-windows-*) 7z a -tzip "$name.zip" "$name" > /dev/null; archive="$name.zip" ;;
+            *)           tar -czf "$name.tar.gz" "$name"; archive="$name.tar.gz" ;;
+          esac
+          echo "ARCHIVE=$archive" >> "$GITHUB_ENV"
+          ls -l "$name"/* "$archive"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: archive-${{ matrix.target }}
+          path: dist/${{ env.ARCHIVE }}
+          if-no-files-found: error
+
+  checksums:
+    name: SHA256SUMS
+    needs: [ version, build ]
+    runs-on: ubuntu-24.04
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: archive-*
+          path: dist
+          merge-multiple: true
+      - name: Check archives and write SHA256SUMS
+        working-directory: dist
+        run: |
+          count=$(ls postscript-rs-* | wc -l)
+          if [ "$count" -ne 6 ]; then
+            echo "::error::expected 6 archives, found $count"
+            exit 1
+          fi
+          for archive in postscript-rs-*; do
+            case "$archive" in
+              *.zip)    listing=$(unzip -Z1 "$archive") ;;
+              *.tar.gz) listing=$(tar -tzf "$archive") ;;
+            esac
+            for want in include/postscript_rs.h LICENSE.txt README.adoc; do
+              grep -q "/$want\$" <<< "$listing" || { echo "::error::$archive lacks $want"; exit 1; }
+            done
+            # One shared and one static library per archive.
+            grep -Eq '/lib/(lib)?postscript_ffi\.(so|dylib|dll)$' <<< "$listing" \
+              || { echo "::error::$archive lacks the shared library"; exit 1; }
+            grep -Eq '/lib/(libpostscript_ffi\.a|postscript_ffi\.lib)$' <<< "$listing" \
+              || { echo "::error::$archive lacks the static library"; exit 1; }
+          done
+          sha256sum postscript-rs-* > SHA256SUMS
+          cat SHA256SUMS
+      - uses: actions/upload-artifact@v4
+        with:
+          name: postscript-rs-${{ env.VERSION }}
+          path: dist/*
+          if-no-files-found: error
+
+  draft-release:
+    name: draft GitHub release
+    if: github.ref_type == 'tag'
+    needs: checksums
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: postscript-rs-*
+          path: dist
+          merge-multiple: true
+      - name: Attach archives to a draft release
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" dist/* --clobber
+          else
+            gh release create "$TAG" dist/* --draft --verify-tag \
+              --title "postscript-rs $TAG" --generate-notes
+          fi

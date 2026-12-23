@@ -40,3 +40,18 @@ fn readme_plan_links_the_eikogram_issue() {
         "the README must not link claricle/postscript-rs#1"
     );
 }
+
+#[test]
+fn readme_does_not_claim_lone_greater_divergence_absent_from_the_allowlist() {
+    let readme = include_str!("../../../README.adoc");
+    let allowlist = include_str!("fixtures/allowlist.tsv");
+    let listed = allowlist
+        .lines()
+        .any(|line| line.contains("lone-greater.ps") || line.contains("extra-greater.ps"));
+    if !listed {
+        assert!(
+            !readme.contains("lone-`>` cases differ"),
+            "README.adoc claims the lone-'>' fixtures differ, but allowlist.tsv no longer lists them"
+        );
+    }
+}
