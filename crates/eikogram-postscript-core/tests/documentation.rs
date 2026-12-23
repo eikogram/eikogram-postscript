@@ -16,7 +16,7 @@ fn readme_lists_every_published_crate() {
 
 #[test]
 fn readme_roadmap_lists_every_work_item_with_evidence() {
-    let readme = include_str!("../../../README.adoc");
+    let readme = lf(include_str!("../../../README.adoc"));
     let table = readme
         .split("=== Roadmap status")
         .nth(1)
