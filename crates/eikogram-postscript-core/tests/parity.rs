@@ -38,6 +38,8 @@ fn snapshot(source: &str) -> String {
                     TokenKind::String => "string",
                     TokenKind::HexString => "hexstring",
                     TokenKind::Dsc => "dsc",
+                    // No Ruby golden names a newer kind, so the snapshot differs.
+                    _ => "unknown",
                 };
                 let bytes: Vec<_> = token.value.iter().map(u8::to_string).collect();
                 format!("{{\"type\":\"{kind}\",\"value\":[{}],\"line\":{},\"column\":{},\"literal\":{}}}",
