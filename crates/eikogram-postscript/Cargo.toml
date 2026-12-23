@@ -5,7 +5,14 @@ version = "0.1.1"
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
+rust-version.workspace = true
 repository.workspace = true
+homepage.workspace = true
+readme.workspace = true
+keywords.workspace = true
+categories.workspace = true
+documentation = "https://docs.rs/eikogram-postscript"
+include = ["src/**"]
 
 [dependencies]
 eikogram = "0.1.0"
