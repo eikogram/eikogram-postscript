@@ -41,11 +41,15 @@ not replace it.
 
 == Plan
 
-eikogram/eikogram-postscript#1 tracks the roadmap for this repo: the
+https://github.com/eikogram/eikogram-postscript/issues/1[eikogram/eikogram-postscript#1]
+tracks the roadmap for this repo: the
 position statement, coverage parity with the Ruby lexer, fuzzing, and
 qualification. The SOTA items are eikogram/eikogram.github.io#28, #29,
 #31, #38, #39, #23 and #25. The Ruby lexer stays the pure-Ruby fallback
 until parity is proven.
+
+Left: the two known lone-`>` parity divergences and moving the Ruby
+oracle pin forward, so the Ruby lexer can stop being the fallback.
 
 === Roadmap status
 
@@ -98,6 +102,24 @@ until parity is proven.
 | `.github/workflows/publish.yml` (crates.io), `.github/workflows/release.yml` (per-platform archives and `SHA256SUMS`); see `RELEASING.adoc`
 |===
 
+=== Coverage parity
+
+Matched/total counters against the Ruby oracle, checked by
+`cargo test -p eikogram-postscript-core --test coverage_table`. Editing a
+number here without changing the corpus makes that test fail.
+
+[cols="2,1,3",options="header"]
+|===
+| Counter | Matched | Notes
+
+| Token streams | 50/50 | `parity` test, `allowlist.tsv` is empty
+| DSC headers | 49/50 | `dsc_parity` test, one listed divergence
+| Operators | 194/194 | `vocabulary_coverage` test
+| Serializer vectors | 44/44 | `ruby_literal_vectors` test
+
+| DSC divergence: `upstream/ps2svg/new_tests/11_level2_level3.ps` | not matched | Ruby's AstBuilder rejects an unbalanced array, so Ruby has no header while Rust extracts one from the lexer stream. This case stays in Ruby by the boundary in the Position section.
+|===
+
 === Canonical serialization
 
 Literal serialization in `eikogram-postscript-core` matches the vectors produced
@@ -105,6 +127,9 @@ by Ruby (`ruby_literal_vectors` in `serialize_vectors`), and the token
 writer keeps source spellings. The program-level `Serializer` stays in
 the gem, as described in the Position section: this workspace does not
 build an AST or a model.
+
+See link:QUALIFICATION.adoc[the qualification note] for the measured counters,
+the lag of each Ruby pin in commits, and a pass/fail result per roadmap row.
 
 See link:CHANGELOG.adoc[the changelog] for what has landed so far.
 

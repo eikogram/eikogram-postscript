@@ -16,5 +16,5 @@ include = ["src/**"]
 
 [dependencies]
 eikogram = "0.1.0"
-eikogram-postscript-core = { path = "../eikogram-postscript-core", version = "0.1.0" }
+eikogram-postscript-core = { path = "../eikogram-postscript-core", version = "1.0.0" }
 thiserror = { workspace = true }

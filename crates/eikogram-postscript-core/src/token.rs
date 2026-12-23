@@ -1,14 +1,28 @@
+//! The token model shared by the lexer, the DSC header reader and the writer.
+
 /// Token kinds from Ruby's lexer.
+///
+/// New kinds may be added in a minor release; match with a wildcard arm.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[non_exhaustive]
 pub enum TokenKind {
+    /// A number in its original spelling, such as `12`, `-.5` or `1E-3`.
     Number,
+    /// An executable name that is not a number, such as `moveto`.
     Operator,
+    /// A literal name introduced by `/` or `\`, stored without its prefix.
     Name,
+    /// `[`
     ArrayOpen,
+    /// `]`
     ArrayClose,
+    /// `{`
     ProcOpen,
+    /// `}`
     ProcClose,
+    /// `<<`
     DictOpen,
+    /// `>>`
     DictClose,
     /// Decoded bytes of a parenthesized string.
     String,
@@ -21,6 +35,7 @@ pub enum TokenKind {
 /// A token matching Ruby's `Postscript::Model::Token`.
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Token {
+    /// What kind of token this is.
     pub kind: TokenKind,
     /// Original bytes for numbers/operators/delimiters; names omit their
     /// prefix, as in Ruby.
@@ -34,6 +49,7 @@ pub struct Token {
 }
 
 impl Token {
+    /// The one-based `(line, column)` of the token's first byte.
     pub fn position(&self) -> (usize, usize) {
         (self.line, self.column)
     }

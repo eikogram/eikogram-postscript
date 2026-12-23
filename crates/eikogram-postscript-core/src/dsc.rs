@@ -1,3 +1,5 @@
+//! The DSC document header, matching Ruby's `AstBuilder` at document scope.
+
 use crate::{Token, TokenKind};
 use std::collections::BTreeSet;
 
@@ -5,23 +7,42 @@ use std::collections::BTreeSet;
 ///
 /// Text retains its original bytes. Unsigned integers use canonical decimal
 /// strings because the Ruby header accepts integers of arbitrary size.
+///
+/// Fields may be added in a minor release; start from [`Header::default`]
+/// to build one by hand.
 #[derive(Debug, Default, PartialEq)]
+#[non_exhaustive]
 pub struct Header {
+    /// `%%BoundingBox:` as `[llx, lly, urx, ury]`.
     pub bounding_box: Option<[f64; 4]>,
+    /// `%%HiResBoundingBox:` as `[llx, lly, urx, ury]`.
     pub hires_bounding_box: Option<[f64; 4]>,
+    /// `%%Title:` text.
     pub title: Option<Vec<u8>>,
+    /// `%%Creator:` text.
     pub creator: Option<Vec<u8>>,
+    /// `%%CreationDate:` text.
     pub creation_date: Option<Vec<u8>>,
+    /// First value of `%%Pages:`.
     pub page_count: Option<String>,
+    /// Second value of `%%Pages:`.
     pub pages: Option<String>,
+    /// `%%LanguageLevel:` value.
     pub language_level: Option<String>,
+    /// Whether the document is EPSF; the reader currently leaves it false,
+    /// as the Ruby header does.
     pub epsf: bool,
-    /// Each entry maps to true in the Ruby header.
+    /// Unrecognized DSC lines. Each entry maps to true in the Ruby header.
     pub custom: BTreeSet<Vec<u8>>,
 }
 
+/// How many DSC lines [`Header::from_tokens`] saw and applied.
+///
+/// Fields may be added in a minor release.
 #[derive(Debug, Default, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct DscCounts {
+    /// Every DSC line in the token stream, at any depth.
     pub seen: usize,
     /// Top-level DSC lines passed to the header parser, including markers.
     pub applied: usize,
