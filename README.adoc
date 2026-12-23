@@ -96,6 +96,8 @@ writer keeps source spellings. The program-level `Serializer` stays in
 the gem, as described in the Position section: this workspace does not
 build an AST or a model.
 
+See link:CHANGELOG.adoc[the changelog] for what has landed so far.
+
 == C ABI: tokens and DSC headers
 
 Build with `cargo build -p eikogram-postscript-ffi` and include
