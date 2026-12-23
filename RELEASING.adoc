@@ -1,0 +1,60 @@
+= Releasing postscript-rs
+
+== Release artifacts
+
+`.github/workflows/release.yml` builds `postscript-ffi` in release mode
+on the same six targets as `ci.yml`:
+
+* `x86_64-unknown-linux-gnu`
+* `aarch64-unknown-linux-gnu`
+* `x86_64-unknown-linux-musl` (built in Alpine with a dynamic musl CRT)
+* `aarch64-apple-darwin`
+* `x86_64-apple-darwin`
+* `x86_64-pc-windows-msvc`
+
+Each target becomes one archive,
+`postscript-rs-<version>-<target>.tar.gz` (`.zip` on Windows):
+
+----
+postscript-rs-<version>-<target>/
+  lib/       shared and static library
+             (libpostscript_ffi.so|.dylib + libpostscript_ffi.a, or
+              postscript_ffi.dll + postscript_ffi.dll.lib import library
+              + postscript_ffi.lib static library on Windows)
+  include/postscript_rs.h
+  LICENSE.txt
+  README.adoc
+----
+
+A final job checks that all six archives hold both libraries, the header,
+the licence and the README, and writes `SHA256SUMS` over them. Verify a
+download with `sha256sum --check --ignore-missing SHA256SUMS`
+(`shasum -a 256 --check` on macOS).
+
+The workflow never publishes to crates.io.
+
+== Trial run
+
+Run the workflow by hand (Actions -> release -> Run workflow, or
+`gh workflow run release.yml --ref <branch>`). It uploads the archives and
+`SHA256SUMS` as workflow artifacts only, named `postscript-rs-<version>`,
+and creates no release. A pull request that changes `release.yml` runs it
+the same way.
+
+== Cutting a release
+
+. Set `version` in the root `Cargo.toml` (`[workspace.package]`) and merge
+  that to `main`.
+. Tag the merge commit and push the tag. The tag must be `v` plus the
+  workspace version, or the workflow stops:
++
+----
+git tag -a v0.1.0 -m "postscript-rs 0.1.0"
+git push origin v0.1.0
+----
+. The tag run builds every target, writes `SHA256SUMS` and attaches all
+  seven files to a *draft* GitHub release named `postscript-rs v0.1.0`
+  with generated notes. Re-running the workflow on the same tag replaces
+  the attached files.
+. Open the draft under Releases, check the assets and edit the notes.
+. Publish the draft by hand. Nothing is public until this step.
