@@ -15,6 +15,40 @@ fn readme_lists_every_published_crate() {
 }
 
 #[test]
+fn readme_roadmap_lists_every_work_item_with_evidence() {
+    let readme = include_str!("../../../README.adoc");
+    let table = readme
+        .split("=== Roadmap status")
+        .nth(1)
+        .and_then(|rest| rest.split("\n|===").nth(1))
+        .expect("the README must have a Roadmap status table");
+    let rows: Vec<&str> = table.split("\n\n").map(str::trim).collect();
+    for (item, evidence) in [
+        ("Position statement", "Position section"),
+        ("Token-stream parity", "--test parity"),
+        ("DSC header parity", "--test dsc_parity"),
+        ("Operator vocabulary", "--test vocabulary_coverage"),
+        (
+            "Canonical literal serialization",
+            "--test serialize_vectors",
+        ),
+        ("C ABI", "--test abi"),
+        ("Fuzzing", "fuzz.yml"),
+        ("Sanitizer", "sanitizers.yml"),
+        ("Performance and memory", "perf.yml"),
+        ("OS and architecture", "ci.yml"),
+        ("1.0 crates.io publishing", "publish.yml"),
+        ("1.0 crates.io publishing", "release.yml"),
+    ] {
+        assert!(
+            rows.iter()
+                .any(|row| row.starts_with(&format!("| {item}")) && row.contains(evidence)),
+            "the Roadmap status table needs a row for {item} citing {evidence}"
+        );
+    }
+}
+
+#[test]
 fn readme_links_to_data_regeneration_instructions() {
     let readme = include_str!("../../../README.adoc");
     assert!(

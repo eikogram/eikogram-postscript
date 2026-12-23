@@ -53,6 +53,10 @@ until parity is proven.
 |===
 | Work item | State | Evidence
 
+| Position statement
+| done
+| the Position section of this README
+
 | Token-stream parity with the Ruby lexer
 | done
 | `cargo test -p eikogram-postscript-core --test parity -- --nocapture` prints `token parity: N/M`
@@ -88,6 +92,10 @@ until parity is proven.
 | OS and architecture qualification matrix
 | done
 | `.github/workflows/ci.yml` (matrix)
+
+| 1.0 crates.io publishing and per-platform artifacts
+| done
+| `.github/workflows/publish.yml` (crates.io), `.github/workflows/release.yml` (per-platform archives and `SHA256SUMS`); see `RELEASING.adoc`
 |===
 
 === Canonical serialization
