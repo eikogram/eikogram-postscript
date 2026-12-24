@@ -114,7 +114,7 @@ number here without changing the corpus makes that test fail.
 
 | Token streams | 50/50 | `parity` test, `allowlist.tsv` is empty
 | DSC headers | 49/50 | `dsc_parity` test, one listed divergence
-| Operators | 194/194 | `vocabulary_coverage` test
+| Operators | 313/313 | `vocabulary_coverage` test
 | Serializer vectors | 44/44 | `ruby_literal_vectors` test
 
 | DSC divergence: `upstream/ps2svg/new_tests/11_level2_level3.ps` | not matched | Ruby's AstBuilder rejects an unbalanced array, so Ruby has no header while Rust extracts one from the lexer stream. This case stays in Ruby by the boundary in the Position section.

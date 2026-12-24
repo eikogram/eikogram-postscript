@@ -12,6 +12,7 @@ use eikogram_postscript_core::{
 use std::{fs, path::Path};
 
 const README: &str = include_str!("../../../README.adoc");
+const QUALIFICATION: &str = include_str!("../../../QUALIFICATION.adoc");
 
 fn fixtures() -> std::path::PathBuf {
     Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/fixtures")
@@ -167,6 +168,21 @@ fn readme_coverage_table_matches_the_counters() {
     assert_counter("Operators", covered, operators);
     let (matched, vectors) = serializer_vectors();
     assert_counter("Serializer vectors", matched, vectors);
+}
+
+#[test]
+fn qualification_operator_coverage_matches_the_counter() {
+    let prefix = "| operator coverage: ";
+    let value = QUALIFICATION
+        .lines()
+        .find_map(|line| line.strip_prefix(prefix))
+        .unwrap_or_else(|| panic!("QUALIFICATION.adoc has no `{prefix}` row"));
+    let (covered, operators) = operators();
+    assert_eq!(
+        value.trim(),
+        format!("{covered}/{operators}"),
+        "QUALIFICATION.adoc operator coverage is out of date"
+    );
 }
 
 #[test]
