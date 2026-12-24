@@ -57,6 +57,10 @@ oracle pin forward, so the Ruby lexer can stop being the fallback.
 |===
 | Work item | State | Evidence
 
+| Position statement
+| done
+| the Position section of this README
+
 | Token-stream parity with the Ruby lexer
 | done
 | `cargo test -p eikogram-postscript-core --test parity -- --nocapture` prints `token parity: N/M`
@@ -92,6 +96,10 @@ oracle pin forward, so the Ruby lexer can stop being the fallback.
 | OS and architecture qualification matrix
 | done
 | `.github/workflows/ci.yml` (matrix)
+
+| 1.0 crates.io publishing and per-platform artifacts
+| done
+| `.github/workflows/publish.yml` (crates.io), `.github/workflows/release.yml` (per-platform archives and `SHA256SUMS`); see `RELEASING.adoc`
 |===
 
 === Coverage parity
@@ -119,6 +127,9 @@ by Ruby (`ruby_literal_vectors` in `serialize_vectors`), and the token
 writer keeps source spellings. The program-level `Serializer` stays in
 the gem, as described in the Position section: this workspace does not
 build an AST or a model.
+
+See link:QUALIFICATION.adoc[the qualification note] for the measured counters,
+the lag of each Ruby pin in commits, and a pass/fail result per roadmap row.
 
 See link:CHANGELOG.adoc[the changelog] for what has landed so far.
 
@@ -174,7 +185,7 @@ job does not qualify fully static executables.
 
 == Releases
 
-`.github/workflows/release.yml` builds `eikogram-postscript-ffi` in release
+`.github/workflows/artifacts.yml` builds `eikogram-postscript-ffi` in release
 mode for the six targets above and packs each one as
 `postscript-rs-<version>-<target>.tar.gz` (`.zip` for
 `x86_64-pc-windows-msvc`):
@@ -200,7 +211,8 @@ macOS).
 Only a pushed `v*` tag attaches the archives to a draft GitHub release, which
 a maintainer then publishes by hand. A manual run (`workflow_dispatch`) or a
 pull request that changes the workflow is a dry run: it uploads the files as
-workflow artifacts only. Nothing goes to crates.io. See
+workflow artifacts only. Publishing to crates.io is a separate, manually
+dispatched workflow (`.github/workflows/release.yml`). See
 link:RELEASING.adoc[RELEASING.adoc] for the steps.
 
 == Token-stream parity

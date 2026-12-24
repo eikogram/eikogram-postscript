@@ -1,0 +1,105 @@
+= Qualification note
+
+Measured on 2026-12-23 against `eikogram/eikogram-postscript-ruby` main @
+`6babdd14e500589f02a15c6d5ee2d22115afab85` (2026-12-23). Re-measure with the
+commands next to each number; a count by itself goes stale.
+
+== Counters
+
+[cols="2,1,3",options="header"]
+|===
+| Counter | Value | Command
+
+| token parity
+| token parity: 50/50
+| `cargo test -p eikogram-postscript-core --test parity -- --nocapture`
+
+| DSC parity
+| DSC parity: 49/50
+| `cargo test -p eikogram-postscript-core --test dsc_parity -- --nocapture`
+
+| operator coverage
+| operator coverage: 194/194
+| `cargo test -p eikogram-postscript-core --test vocabulary_coverage -- --nocapture`
+|===
+
+The one DSC miss is a known divergence:
+`upstream/ps2svg/new_tests/11_level2_level3.ps`, where Ruby's AstBuilder
+rejects an unbalanced array, so Ruby has no header while Rust extracts one
+from the lexer stream.
+
+== Pin lag
+
+Both pins are ancestors of the Ruby main above
+(`git merge-base --is-ancestor <pin> origin/main` succeeds). The repository
+was previously named claricle/postscript, so this was checked rather than
+assumed.
+
+[cols="2,2,1,3",options="header"]
+|===
+| Pin | Used by | Lag | Command
+
+| `f097aa706cbae0d0ca7a4f9f1366c6f9e1ae5e50`
+| `data/upstream.yml`
+| 15 commits behind main
+| `git rev-list --count f097aa706cbae0d0ca7a4f9f1366c6f9e1ae5e50..origin/main`
+
+| `b066316aa09d9f3528711f41e86a206281db060b`
+| `scripts/ruby_tokens.gemfile`, `scripts/ruby_tokens.gemfile.lock`, `crates/eikogram-postscript-core/tests/fixtures/upstream.yml`, `serialize.json`
+| 23 commits behind main
+| `git rev-list --count b066316aa09d9f3528711f41e86a206281db060b..origin/main`
+|===
+
+== Roadmap rows
+
+`pass` means the command ran green when measured. `CI only` means the row is
+a workflow that cannot be run locally; it is not claimed as a local pass.
+
+[cols="3,1,3",options="header"]
+|===
+| Work item | Result | Check
+
+| Position statement
+| pass
+| `cargo test -p eikogram-postscript-core --test documentation`
+
+| Token-stream parity with the Ruby lexer
+| pass
+| `cargo test -p eikogram-postscript-core --test parity`
+
+| DSC header parity
+| pass
+| `cargo test -p eikogram-postscript-core --test dsc_parity`
+
+| Operator vocabulary coverage
+| pass
+| `cargo test -p eikogram-postscript-core --test vocabulary_coverage`
+
+| Canonical literal serialization
+| pass
+| `cargo test -p eikogram-postscript-core --test serialize_vectors`
+
+| C ABI (tokens and DSC headers)
+| pass
+| `cargo test -p eikogram-postscript-ffi --test abi`
+
+| Fuzzing with nightly limits and regression replay
+| CI only
+| `.github/workflows/fuzz.yml`
+
+| Sanitizer CI
+| CI only
+| `.github/workflows/sanitizers.yml`
+
+| Performance and memory gates
+| pass
+| `cargo test -p eikogram-postscript-core --test memory` (`.github/workflows/perf.yml` is CI only)
+
+| OS and architecture qualification matrix
+| CI only
+| `.github/workflows/ci.yml` (matrix)
+
+| 1.0 crates.io publishing and per-platform artifacts
+| CI only
+| `.github/workflows/publish.yml`, `.github/workflows/release.yml`
+|===
