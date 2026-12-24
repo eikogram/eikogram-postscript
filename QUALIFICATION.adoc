@@ -59,6 +59,10 @@ a workflow that cannot be run locally; it is not claimed as a local pass.
 |===
 | Work item | Result | Check
 
+| Position statement
+| pass
+| `cargo test -p eikogram-postscript-core --test documentation`
+
 | Token-stream parity with the Ruby lexer
 | pass
 | `cargo test -p eikogram-postscript-core --test parity`
@@ -94,4 +98,8 @@ a workflow that cannot be run locally; it is not claimed as a local pass.
 | OS and architecture qualification matrix
 | CI only
 | `.github/workflows/ci.yml` (matrix)
+
+| 1.0 crates.io publishing and per-platform artifacts
+| CI only
+| `.github/workflows/publish.yml`, `.github/workflows/release.yml`
 |===

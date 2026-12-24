@@ -2,7 +2,7 @@
 
 == Release artifacts
 
-`.github/workflows/release.yml` builds `postscript-ffi` in release mode
+`.github/workflows/artifacts.yml` builds `postscript-ffi` in release mode
 on the same six targets as `ci.yml`:
 
 * `x86_64-unknown-linux-gnu`
@@ -35,10 +35,10 @@ The workflow never publishes to crates.io.
 
 == Trial run
 
-Run the workflow by hand (Actions -> release -> Run workflow, or
-`gh workflow run release.yml --ref <branch>`). It uploads the archives and
+Run the workflow by hand (Actions -> artifacts -> Run workflow, or
+`gh workflow run artifacts.yml --ref <branch>`). It uploads the archives and
 `SHA256SUMS` as workflow artifacts only, named `postscript-rs-<version>`,
-and creates no release. A pull request that changes `release.yml` runs it
+and creates no release. A pull request that changes `artifacts.yml` runs it
 the same way.
 
 == Cutting a release
