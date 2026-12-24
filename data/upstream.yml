@@ -1,6 +1,6 @@
 # Regenerate and verify with data/vocabulary.rb; see data/README.adoc.
 repository: eikogram/eikogram-postscript-ruby
-commit: 356c7db2eecf4bb007955c9004866671be61a6b1
+commit: 23a6a5903c7a50eb7783083c977a897198bafc0f
 files:
   - data/guide_operators.yml
   - data/operator_overrides.yml
