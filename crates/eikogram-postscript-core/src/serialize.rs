@@ -3,8 +3,11 @@
 use crate::{tokenize, Token, TokenKind};
 use std::{fmt::Write, string::FromUtf8Error};
 
+/// [`format_number`] was given NaN or an infinity, which PostScript cannot
+/// spell. The message names the value as `NaN`, `Infinity` or `-Infinity`.
 #[derive(Debug, PartialEq, Eq, thiserror::Error)]
 #[error("non-finite number: {0}")]
+#[non_exhaustive]
 pub struct NonFiniteNumber(&'static str);
 
 /// Format a floating point number as Ruby's Postscript::FormatNumber does.

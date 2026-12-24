@@ -18,7 +18,7 @@ include = ["src/**", "include/**", "cbindgen.toml"]
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]
-eikogram-postscript-core = { path = "../eikogram-postscript-core", version = "0.1.0" }
+eikogram-postscript-core = { path = "../eikogram-postscript-core", version = "1.0.0" }
 
 [dev-dependencies]
 cbindgen = "=0.29.2"
