@@ -19,7 +19,7 @@ commands next to each number; a count by itself goes stale.
 | `cargo test -p eikogram-postscript-core --test dsc_parity -- --nocapture`
 
 | operator coverage
-| operator coverage: 194/194
+| operator coverage: 313/313
 | `cargo test -p eikogram-postscript-core --test vocabulary_coverage -- --nocapture`
 |===
 
