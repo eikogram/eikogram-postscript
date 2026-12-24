@@ -3,7 +3,7 @@
 
 use std::path::Path;
 
-const WORKFLOW: &str = include_str!("../../../.github/workflows/release.yml");
+const WORKFLOW: &str = include_str!("../../../.github/workflows/artifacts.yml");
 const PACKAGE: &str = env!("CARGO_PKG_NAME");
 
 fn crate_dir() -> &'static Path {
