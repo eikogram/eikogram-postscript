@@ -2,7 +2,7 @@
 
 == Release artifacts
 
-`.github/workflows/artifacts.yml` builds `postscript-ffi` in release mode
+`.github/workflows/artifacts.yml` builds `eikogram-postscript-ffi` in release mode
 on the same six targets as `ci.yml`:
 
 * `x86_64-unknown-linux-gnu`
@@ -18,16 +18,20 @@ Each target becomes one archive,
 ----
 postscript-rs-<version>-<target>/
   lib/       shared and static library
-             (libpostscript_ffi.so|.dylib + libpostscript_ffi.a, or
-              postscript_ffi.dll + postscript_ffi.dll.lib import library
-              + postscript_ffi.lib static library on Windows)
+             (libeikogram_postscript_ffi.so|.dylib +
+              libeikogram_postscript_ffi.a, or eikogram_postscript_ffi.dll
+              + eikogram_postscript_ffi.dll.lib import library
+              + eikogram_postscript_ffi.lib static library on Windows)
   include/postscript_rs.h
   LICENSE.txt
   README.adoc
+  SHA256SUMS   checksums of the files above
 ----
 
-A final job checks that all six archives hold both libraries, the header,
-the licence and the README, and writes `SHA256SUMS` over them. Verify a
+Each build job also writes `<archive>.sha256` beside its archive. A final
+job checks each archive against its `.sha256`, checks that all six hold
+both libraries, the header, the licence, the README and the inner
+`SHA256SUMS`, and writes a combined `SHA256SUMS` over the six archives. Verify a
 download with `sha256sum --check --ignore-missing SHA256SUMS`
 (`shasum -a 256 --check` on macOS).
 
@@ -52,8 +56,8 @@ the same way.
 git tag -a v0.1.0 -m "postscript-rs 0.1.0"
 git push origin v0.1.0
 ----
-. The tag run builds every target, writes `SHA256SUMS` and attaches all
-  seven files to a *draft* GitHub release named `postscript-rs v0.1.0`
+. The tag run builds every target, writes `SHA256SUMS` and attaches it,
+  the six archives and their `.sha256` files to a *draft* GitHub release named `postscript-rs v0.1.0`
   with generated notes. Re-running the workflow on the same tag replaces
   the attached files.
 . Open the draft under Releases, check the assets and edit the notes.
