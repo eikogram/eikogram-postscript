@@ -37,8 +37,11 @@ fn readme_roadmap_lists_every_work_item_with_evidence() {
         ("Sanitizer", "sanitizers.yml"),
         ("Performance and memory", "perf.yml"),
         ("OS and architecture", "ci.yml"),
-        ("1.0 crates.io publishing", "publish.yml"),
-        ("1.0 crates.io publishing", "release.yml"),
+        ("1.0 crates.io publishing", "release.yml` (crates.io)"),
+        (
+            "1.0 crates.io publishing",
+            "artifacts.yml` (per-platform archives",
+        ),
     ] {
         assert!(
             rows.iter()
