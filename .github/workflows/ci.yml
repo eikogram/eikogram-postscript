@@ -57,6 +57,28 @@ jobs:
         if: matrix.target != 'x86_64-unknown-linux-musl'
         run: cargo build -p eikogram-postscript-ffi --target ${{ matrix.target }}
 
+  vocabulary:
+    name: vocabulary export matches the pinned Ruby gem
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: ruby/setup-ruby@v1
+        with:
+          ruby-version: '3.4'
+      # Regenerates both operators.json copies from the commit in data/upstream.yml
+      # and fails on any byte difference, including hand edits.
+      - run: ruby data/vocabulary.rb --check
+      # The pin is a fixed fact; whether it is on Ruby main is checked live,
+      # never stored, so new Ruby commits cannot turn this job red.
+      - name: vocabulary pin is an ancestor of Ruby main
+        run: |
+          repository=$(ruby -ryaml -e 'puts YAML.safe_load(File.read("data/upstream.yml")).fetch("repository")')
+          pin=$(ruby -ryaml -e 'puts YAML.safe_load(File.read("data/upstream.yml")).fetch("commit")')
+          git clone --quiet --filter=blob:none --no-checkout "https://github.com/$repository" "$RUNNER_TEMP/upstream"
+          git -C "$RUNNER_TEMP/upstream" merge-base --is-ancestor "$pin" origin/main
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo test -p eikogram-postscript-core --test vocabulary_coverage -- --nocapture
+
   msrv:
     name: MSRV / Rust 1.85
     runs-on: ubuntu-latest

@@ -1,8 +1,8 @@
 = Qualification note
 
-Measured on 2026-12-23 against `eikogram/eikogram-postscript-ruby` main @
-`6babdd14e500589f02a15c6d5ee2d22115afab85` (2026-12-23). Re-measure with the
-commands next to each number; a count by itself goes stale.
+Counters are measured at the pinned `eikogram/eikogram-postscript-ruby`
+commits listed under Pins, not at Ruby main. Re-measure with the commands next
+to each number; a count by itself goes stale.
 
 == Counters
 
@@ -19,7 +19,7 @@ commands next to each number; a count by itself goes stale.
 | `cargo test -p eikogram-postscript-core --test dsc_parity -- --nocapture`
 
 | operator coverage
-| operator coverage: 194/194
+| operator coverage: 313/313
 | `cargo test -p eikogram-postscript-core --test vocabulary_coverage -- --nocapture`
 |===
 
@@ -28,25 +28,25 @@ The one DSC miss is a known divergence:
 rejects an unbalanced array, so Ruby has no header while Rust extracts one
 from the lexer stream.
 
-== Pin lag
+== Pins
 
-Both pins are ancestors of the Ruby main above
-(`git merge-base --is-ancestor <pin> origin/main` succeeds). The repository
-was previously named claricle/postscript, so this was checked rather than
-assumed.
+Each pin is a fixed commit. How far a pin trails Ruby main changes with every
+Ruby commit, so this note stores no lag: measure it with the command next to
+the pin, in a clone of `eikogram/eikogram-postscript-ruby`. The CI `vocabulary`
+job checks that the `data/upstream.yml` pin is an ancestor of Ruby main
+(`git merge-base --is-ancestor <pin> origin/main`). The repository was
+previously named claricle/postscript, so this is checked rather than assumed.
 
-[cols="2,2,1,3",options="header"]
+[cols="2,2,3",options="header"]
 |===
-| Pin | Used by | Lag | Command
+| Pin | Used by | Lag command
 
-| `f097aa706cbae0d0ca7a4f9f1366c6f9e1ae5e50`
+| `23a6a5903c7a50eb7783083c977a897198bafc0f`
 | `data/upstream.yml`
-| 15 commits behind main
-| `git rev-list --count f097aa706cbae0d0ca7a4f9f1366c6f9e1ae5e50..origin/main`
+| `git rev-list --count 23a6a5903c7a50eb7783083c977a897198bafc0f..origin/main`
 
 | `b066316aa09d9f3528711f41e86a206281db060b`
 | `scripts/ruby_tokens.gemfile`, `scripts/ruby_tokens.gemfile.lock`, `crates/eikogram-postscript-core/tests/fixtures/upstream.yml`, `serialize.json`
-| 23 commits behind main
 | `git rev-list --count b066316aa09d9f3528711f41e86a206281db060b..origin/main`
 |===
 

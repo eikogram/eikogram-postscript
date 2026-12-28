@@ -135,13 +135,18 @@ fn qualification_note_gives_the_three_counters_with_values() {
     }
 }
 
+/// Ruby main moves on every Ruby commit, so a stored lag or main head would
+/// go stale and fail CI with no change in this repository. The note lists
+/// each fixed pin with the command that measures its lag, and nothing more.
 #[test]
-fn qualification_note_gives_the_lag_of_every_pin() {
+fn qualification_note_lists_every_pin_with_its_lag_command() {
     let note = qualification_note();
-    assert!(
-        note.contains("main @\n`") || note.contains("main @ `"),
-        "the note must name the main head it measured against"
-    );
+    for stale in ["commits behind main", "main @"] {
+        assert!(
+            !note.contains(stale),
+            "the note must not store a moving fact (`{stale}`); give the command instead"
+        );
+    }
     let mut pins = Vec::new();
     for source in [
         include_str!("../../../data/upstream.yml"),
@@ -157,16 +162,10 @@ fn qualification_note_gives_the_lag_of_every_pin() {
         }
     }
     for pin in pins {
-        let row = note
-            .lines()
-            .find(|line| line.starts_with('|') && line.contains(pin))
-            .unwrap_or_else(|| panic!("the note must list pin {pin}"));
-        let lag = note
-            .lines()
-            .skip_while(|line| *line != row)
-            .take(6)
-            .any(|line| line.contains("commits behind main") || line.contains("not on main"));
-        assert!(lag, "pin {pin} needs a lag in commits or `not on main`");
+        assert!(
+            note.lines().any(|line| line == format!("| `{pin}`")),
+            "the note must list pin {pin}"
+        );
         assert!(
             note.contains(&format!("git rev-list --count {pin}..origin/main")),
             "pin {pin} needs the command that measured its lag"
