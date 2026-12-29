@@ -23,31 +23,23 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, LexError> {
         }
         // Only an immediately consumed dictionary supplies the image source.
         let from_dictionary = std::mem::take(&mut image_source);
+        if depth == 0 {
+            if let Some(Mark::Dictionary(entries)) = marks.last_mut() {
+                entries.observe(token, operands);
+            }
+        }
         match token.kind {
             TokenKind::ProcOpen => depth = depth.saturating_add(1),
             TokenKind::ProcClose => depth = depth.saturating_sub(1),
             _ if depth != 0 => {}
-            TokenKind::DictOpen => marks.push(Mark::Dictionary { ascii85: false }),
+            TokenKind::DictOpen => marks.push(Mark::Dictionary(Dictionary::default())),
             TokenKind::ArrayOpen => marks.push(Mark::Array),
             TokenKind::ArrayClose => {
                 marks.pop();
             }
             TokenKind::DictClose => {
-                image_source = matches!(marks.pop(), Some(Mark::Dictionary { ascii85: true }));
-            }
-            TokenKind::Name if token.value == b"DataSource" => {
-                if let Some(Mark::Dictionary { ascii85 }) = marks.last_mut() {
-                    *ascii85 = false;
-                }
-            }
-            TokenKind::Operator if token.value == b"filter" => {
-                if let Some(Mark::Dictionary { ascii85 }) = marks.last_mut() {
-                    let mut previous = preceding(operands);
-                    if ascii85_filter(&mut previous)
-                        && previous.next().map(word) == Some((TokenKind::Name, b"DataSource"))
-                    {
-                        *ascii85 = true;
-                    }
+                if let Some(Mark::Dictionary(entries)) = marks.pop() {
+                    image_source = entries.has_ascii85_source();
                 }
             }
             TokenKind::Operator => {
@@ -65,8 +57,57 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, LexError> {
 }
 
 enum Mark {
-    Dictionary { ascii85: bool },
+    Dictionary(Dictionary),
     Array,
+}
+
+#[derive(Default)]
+struct Dictionary {
+    operands: Vec<DictionaryOperand>,
+}
+
+enum DictionaryOperand {
+    DataSource,
+    Ascii85File,
+    Other,
+}
+
+impl Dictionary {
+    // Only the opener of a composite reaches its parent dictionary. A filter
+    // consumes its file and name, leaving one file in their place.
+    fn observe(&mut self, token: &Token, preceding_tokens: &[Token]) {
+        let operand = match word(token) {
+            (TokenKind::DictClose | TokenKind::ArrayClose | TokenKind::ProcClose, _) => return,
+            (TokenKind::Name, b"DataSource") => DictionaryOperand::DataSource,
+            (TokenKind::Operator, b"filter") => {
+                self.operands.pop();
+                let source = self.operands.pop();
+                if matches!(source, Some(DictionaryOperand::Ascii85File))
+                    || ascii85_filter(&mut preceding(preceding_tokens))
+                {
+                    DictionaryOperand::Ascii85File
+                } else {
+                    DictionaryOperand::Other
+                }
+            }
+            _ => DictionaryOperand::Other,
+        };
+        self.operands.push(operand);
+    }
+
+    fn has_ascii85_source(&self) -> bool {
+        // The last DataSource key wins. A name in a value slot is just data.
+        self.operands
+            .chunks_exact(2)
+            .rev()
+            .find_map(|pair| match pair {
+                [DictionaryOperand::DataSource, value] => {
+                    Some(matches!(value, DictionaryOperand::Ascii85File))
+                }
+                _ => None,
+            })
+            .unwrap_or(false)
+    }
 }
 
 enum Read {

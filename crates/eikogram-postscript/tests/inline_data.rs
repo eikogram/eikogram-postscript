@@ -145,6 +145,47 @@ fn image_dictionary_data_sources_consume_ascii85_before_resuming_the_program() {
 }
 
 #[test]
+fn data_source_as_a_dictionary_value_does_not_replace_the_image_source() {
+    for operator in ["image", "imagemask"] {
+        let source = format!(
+            "<< /DataSource currentfile /ASCII85Decode filter\n\
+             /Label /DataSource >> {operator}\nz~>stroke showpage"
+        );
+        let document = Document::parse(&source).unwrap();
+        assert_eq!(
+            document.pages,
+            [Page::new(vec![
+                unsupported("currentfile"),
+                unsupported("filter"),
+                unsupported(operator),
+                Op::Stroke,
+            ])]
+        );
+        assert!(matches!(
+            Document::parse(&format!("{source}}}")),
+            Err(ParseError::UnexpectedClose { .. })
+        ));
+    }
+}
+
+#[test]
+fn dictionary_keys_follow_complete_values_including_composites_and_filters() {
+    let dictionary = "<< /Decode [0 1] /Options << /Key /DataSource >> /Proc { 1 2 } \
+                      /DataSource currentfile /ASCII85Decode filter /FlateDecode filter \
+                      /Label /DataSource";
+    let source = format!("{dictionary} >> image\nz~>stroke");
+    assert_eq!(
+        Document::parse(&source).unwrap().pages[0].ops.last(),
+        Some(&Op::Stroke)
+    );
+    let replaced = format!("{dictionary} /DataSource (other) >> image\nstroke");
+    assert_eq!(
+        Document::parse(&replaced).unwrap().pages[0].ops.last(),
+        Some(&Op::Stroke)
+    );
+}
+
+#[test]
 fn only_the_consumed_dictionary_can_supply_the_image_data_source() {
     for prefix in [
         "<< /Other currentfile /ASCII85Decode filter >> image",
