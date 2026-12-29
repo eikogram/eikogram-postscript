@@ -32,6 +32,29 @@ fn readstring_consumes_exactly_the_requested_bytes() {
 }
 
 #[test]
+fn radix_readstring_lengths_consume_the_same_bytes_as_decimal_lengths() {
+    for (literal, count) in [("16#3", 3), ("2#11", 3), ("16#A", 10), ("36#z", 35)] {
+        let mut source = format!("currentfile {literal} string readstring\n").into_bytes();
+        let mut decimal = format!("currentfile {count} string readstring\n").into_bytes();
+        let mut data = b"}\xff(".to_vec();
+        data.resize(count, b'}');
+        data.extend_from_slice(b" stroke showpage");
+        source.extend_from_slice(&data);
+        decimal.extend_from_slice(&data);
+        assert_eq!(
+            Document::parse_bytes(&source).unwrap(),
+            Document::parse_bytes(&decimal).unwrap(),
+            "{literal}"
+        );
+        source.push(b'}');
+        assert!(matches!(
+            Document::parse_bytes(&source),
+            Err(ParseError::UnexpectedClose { .. })
+        ));
+    }
+}
+
+#[test]
 fn literal_read_buffers_use_their_decoded_lengths() {
     for buffer in [r"(\000x)", "<a b c>"] {
         let source = format!("currentfile {buffer} readstring\n}}(stroke");
@@ -115,6 +138,94 @@ fn ascii85_filter_reads_through_eod_without_tokenizing_encoded_characters() {
         let document = Document::parse(&source).unwrap();
         assert_eq!(document.pages, [Page::new(expected)]);
         assert!(tokenize(&source).is_err());
+    }
+}
+
+#[test]
+fn direct_ascii85_filter_chains_consume_through_eod() {
+    for (filters, consumer) in [
+        ("/FlateDecode filter", "image"),
+        ("/RunLengthDecode filter", "flushfile"),
+        ("<< /Predictor 1 >> /FlateDecode filter", "image"),
+        ("/RunLengthDecode filter", "imagemask"),
+    ] {
+        let source = format!(
+            "1 1 8 [1 0 0 1 0 0] currentfile /ASCII85Decode filter {filters} {consumer}\n\
+             9jqo^(%<~> stroke showpage"
+        );
+        assert_eq!(
+            Document::parse_bytes(source.as_bytes()).unwrap().pages,
+            [Page::new(vec![
+                unsupported("currentfile"),
+                unsupported("filter"),
+                unsupported("filter"),
+                unsupported(consumer),
+                Op::Stroke,
+            ])]
+        );
+        assert!(matches!(
+            Document::parse(&format!("{source}}}")),
+            Err(ParseError::UnexpectedClose { .. })
+        ));
+    }
+}
+
+#[test]
+fn colorimage_reads_interleaved_ascii85_data_after_the_component_count() {
+    for components in [3, 4] {
+        let source = format!(
+            "1 1 8 [1 0 0 1 0 0] currentfile /ASCII85Decode filter false {components} colorimage\n\
+             9jqo^(%<~> stroke showpage"
+        );
+        let document = Document::parse_bytes(source.as_bytes()).unwrap();
+        assert_eq!(document.pages.len(), 1);
+        assert_eq!(document.pages[0].ops.last(), Some(&Op::Stroke));
+        assert!(matches!(
+            Document::parse(&format!("{source}}}")),
+            Err(ParseError::UnexpectedClose { .. })
+        ));
+    }
+}
+
+#[test]
+fn filter_parameters_and_chains_work_for_each_source_form() {
+    let file = "currentfile /ASCII85Decode filter << /Predictor 1 >> /FlateDecode filter";
+    for expression in [
+        format!("{file} 16#3 string readstring"),
+        format!("{file} false 3 colorimage"),
+        format!("<< /DataSource {file} >> image"),
+    ] {
+        let source = format!("{expression}\n9jqo^(%<~>stroke showpage");
+        let document = Document::parse(&source).unwrap();
+        assert_eq!(document.pages.len(), 1, "{expression}");
+        assert_eq!(
+            document.pages[0].ops.last(),
+            Some(&Op::Stroke),
+            "{expression}"
+        );
+    }
+}
+
+#[test]
+fn incomplete_file_expressions_do_not_consume_program_text() {
+    for expression in [
+        "currentfile /FlateDecode filter image",
+        "currentfile /ASCII85Decode filter pop /FlateDecode filter image",
+        "currentfile /ASCII85Decode filter /false 3 colorimage",
+        "currentfile /ASCII85Decode filter false 2 colorimage",
+        "currentfile /16#3 string readstring",
+        "currentfile 2#3 string readstring",
+        "currentfile 37#3 string readstring",
+        "currentfile 16#100000003 string readstring",
+    ] {
+        let source = format!("{expression}\n}}  stroke");
+        assert!(
+            matches!(
+                Document::parse(&source),
+                Err(ParseError::UnexpectedClose { .. })
+            ),
+            "{expression}"
+        );
     }
 }
 

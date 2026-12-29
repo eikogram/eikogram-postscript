@@ -61,9 +61,8 @@ impl<'a> Lexer<'a> {
         }
     }
 
-    /// Stop before consuming the separator. Return the new token and the
-    /// tokens preceding it so file reads can inspect their operands.
-    fn scan_next(&mut self, syntax: StringSyntax) -> Result<Option<(&Token, &[Token])>, LexError> {
+    /// Stop before consuming the separator so file reads see the original bytes.
+    fn scan_next(&mut self, syntax: StringSyntax) -> Result<Option<&mut Token>, LexError> {
         let count = self.tokens.len();
         while let Some(byte) = self.peek() {
             match byte {
@@ -96,7 +95,7 @@ impl<'a> Lexer<'a> {
                 _ => self.scan_word(false),
             }
             if self.tokens.len() != count {
-                return Ok(self.tokens.split_last());
+                return Ok(self.tokens.last_mut());
             }
         }
         Ok(None)

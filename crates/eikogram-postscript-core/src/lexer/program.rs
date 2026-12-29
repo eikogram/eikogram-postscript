@@ -5,8 +5,9 @@ use super::{whitespace, LexError, Lexer, StringSyntax, Token, TokenKind};
 
 /// Tokenize UTF-8 program text interleaved with inline currentfile data.
 /// The file operators remain in the stream, but bytes read by them do not.
-/// Recognizes direct reads and image dictionaries with a direct ASCII85
-/// data source. Procedure bodies are scanned without executing file operators.
+/// Recognizes ASCII85 filter chains supplied directly or in an image
+/// dictionary. Procedure bodies are scanned without executing file operators.
+/// Radix integers in the executable program are normalized to decimal.
 ///
 /// # Errors
 ///
@@ -15,99 +16,52 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, LexError> {
     let mut lexer = Lexer::new(source);
     let mut depth = 0usize;
     let mut marks = Vec::new();
-    let mut image_source = false;
+    let mut operands = Operands::default();
     let mut text_start = 0;
-    while let Some((token, operands)) = lexer.scan_next(StringSyntax::PostScript)? {
-        if token.kind == TokenKind::Dsc {
-            continue;
-        }
-        // Only an immediately consumed dictionary supplies the image source.
-        let from_dictionary = std::mem::take(&mut image_source);
-        if depth == 0 {
-            if let Some(Mark::Dictionary(entries)) = marks.last_mut() {
-                entries.observe(token, operands);
-            }
-        }
+    while let Some(token) = lexer.scan_next(StringSyntax::PostScript)? {
         match token.kind {
+            TokenKind::Dsc => {}
             TokenKind::ProcOpen => depth = depth.saturating_add(1),
-            TokenKind::ProcClose => depth = depth.saturating_sub(1),
-            _ if depth != 0 => {}
-            TokenKind::DictOpen => marks.push(Mark::Dictionary(Dictionary::default())),
-            TokenKind::ArrayOpen => marks.push(Mark::Array),
-            TokenKind::ArrayClose => {
-                marks.pop();
-            }
-            TokenKind::DictClose => {
-                if let Some(Mark::Dictionary(entries)) = marks.pop() {
-                    image_source = entries.has_ascii85_source();
+            TokenKind::ProcClose => {
+                depth = depth.saturating_sub(1);
+                if depth == 0 {
+                    operands.push(Operand::Other);
                 }
             }
-            TokenKind::Operator => {
-                if let Some(read) = inline_read(&token.value, operands, from_dictionary)? {
+            _ if depth != 0 => {}
+            TokenKind::DictOpen | TokenKind::ArrayOpen => {
+                let nested = Operands {
+                    dictionary: token.kind == TokenKind::DictOpen,
+                    ..Operands::default()
+                };
+                marks.push(std::mem::replace(&mut operands, nested));
+            }
+            TokenKind::DictClose | TokenKind::ArrayClose => {
+                let Some(parent) = marks.pop() else {
+                    operands.values.clear();
+                    continue;
+                };
+                let value = if operands.dictionary && token.kind == TokenKind::DictClose {
+                    Operand::Dictionary {
+                        ascii85: operands.has_ascii85_source(),
+                    }
+                } else {
+                    Operand::Other
+                };
+                operands = parent;
+                operands.push(value);
+            }
+            _ => {
+                if let Some(read) = operands.observe(token)? {
                     lexer.validate_text(text_start)?;
                     lexer.consume_data(read)?;
                     text_start = lexer.offset;
                 }
             }
-            _ => {}
         }
     }
     lexer.validate_text(text_start)?;
     Ok(lexer.tokens)
-}
-
-enum Mark {
-    Dictionary(Dictionary),
-    Array,
-}
-
-#[derive(Default)]
-struct Dictionary {
-    operands: Vec<DictionaryOperand>,
-}
-
-enum DictionaryOperand {
-    DataSource,
-    Ascii85File,
-    Other,
-}
-
-impl Dictionary {
-    // Only the opener of a composite reaches its parent dictionary. A filter
-    // consumes its file and name, leaving one file in their place.
-    fn observe(&mut self, token: &Token, preceding_tokens: &[Token]) {
-        let operand = match word(token) {
-            (TokenKind::DictClose | TokenKind::ArrayClose | TokenKind::ProcClose, _) => return,
-            (TokenKind::Name, b"DataSource") => DictionaryOperand::DataSource,
-            (TokenKind::Operator, b"filter") => {
-                self.operands.pop();
-                let source = self.operands.pop();
-                if matches!(source, Some(DictionaryOperand::Ascii85File))
-                    || ascii85_filter(&mut preceding(preceding_tokens))
-                {
-                    DictionaryOperand::Ascii85File
-                } else {
-                    DictionaryOperand::Other
-                }
-            }
-            _ => DictionaryOperand::Other,
-        };
-        self.operands.push(operand);
-    }
-
-    fn has_ascii85_source(&self) -> bool {
-        // The last DataSource key wins. A name in a value slot is just data.
-        self.operands
-            .chunks_exact(2)
-            .rev()
-            .find_map(|pair| match pair {
-                [DictionaryOperand::DataSource, value] => {
-                    Some(matches!(value, DictionaryOperand::Ascii85File))
-                }
-                _ => None,
-            })
-            .unwrap_or(false)
-    }
 }
 
 enum Read {
@@ -115,64 +69,161 @@ enum Read {
     Ascii85,
 }
 
-fn word(token: &Token) -> (TokenKind, &[u8]) {
-    (token.kind, &token.value)
+// Keep the number's position for diagnostics, but only require a valid
+// byte count when a readstring actually uses the buffer.
+type Length = Result<usize, (usize, usize)>;
+
+// Keep only the operand information needed to find inline data. In particular,
+// a filter produces the same file operand inside and outside a dictionary.
+#[derive(Clone, Copy)]
+enum Operand {
+    CurrentFile,
+    Ascii85File,
+    Ascii85Decode,
+    DataSource,
+    Name,
+    Dictionary { ascii85: bool },
+    Number(Length),
+    Buffer(Length),
+    False,
+    Other,
 }
 
-fn preceding(operands: &[Token]) -> impl Iterator<Item = &Token> {
-    operands.iter().rev().filter(|t| t.kind != TokenKind::Dsc)
+#[derive(Default)]
+struct Operands {
+    dictionary: bool,
+    values: Vec<Operand>,
 }
 
-fn ascii85_filter<'a>(previous: &mut impl Iterator<Item = &'a Token>) -> bool {
-    previous.next().map(word) == Some((TokenKind::Name, b"ASCII85Decode"))
-        && previous.next().map(word) == Some((TokenKind::Operator, b"currentfile"))
-}
-
-// Inspect only the immediate operands of a consumer. In particular, creating
-// a filter or mentioning currentfile in a literal does not start a read.
-fn inline_read(
-    consumer: &[u8],
-    operands: &[Token],
-    from_dictionary: bool,
-) -> Result<Option<Read>, LexError> {
-    let mut previous = preceding(operands);
-    let count = match consumer {
-        b"readstring" => match previous.next().map(word) {
-            Some((TokenKind::String, bytes)) => Some(Ok(bytes.len())),
-            Some((TokenKind::HexString, digits)) => Some(Ok(digits.len().div_ceil(2))),
-            Some((TokenKind::Operator, b"string")) => {
-                let Some(length) = previous.next().filter(|t| t.kind == TokenKind::Number) else {
-                    return Ok(None);
-                };
-                Some(string_length(length))
+impl Operands {
+    fn push(&mut self, value: Operand) {
+        // A dictionary needs every key/value pair. Elsewhere a candidate
+        // read starts with a file or an image dictionary and ends at the
+        // first unrelated operator.
+        if !self.dictionary {
+            if matches!(value, Operand::Other | Operand::CurrentFile) {
+                self.values.clear();
             }
-            _ => return Ok(None),
-        },
-        b"image" | b"imagemask" if from_dictionary => return Ok(Some(Read::Ascii85)),
-        b"flushfile" | b"image" | b"imagemask" => None,
-        _ => return Ok(None),
-    };
-    let filtered = match previous.next().map(word) {
-        Some((TokenKind::Operator, b"currentfile")) => false,
-        Some((TokenKind::Operator, b"filter")) if ascii85_filter(&mut previous) => true,
-        _ => return Ok(None),
-    };
-    // Only enforce a literal length for a recognized currentfile read.
-    let count = count.transpose()?;
-    if count == Some(0) {
-        Ok(None)
-    } else if filtered {
-        Ok(Some(Read::Ascii85))
-    } else {
-        Ok(count.map(Read::Binary))
+            if self.values.is_empty()
+                && !matches!(
+                    value,
+                    Operand::CurrentFile
+                        | Operand::Ascii85File
+                        | Operand::Dictionary { ascii85: true }
+                )
+            {
+                return;
+            }
+        }
+        self.values.push(value);
+    }
+
+    fn observe(&mut self, token: &mut Token) -> Result<Option<Read>, LexError> {
+        use Operand::*;
+        // Ruby's standalone tokenizer classifies radix integers as operators.
+        // Give the document model the same numeric operand as decimal input.
+        if token.kind == TokenKind::Operator {
+            if let Some(number) = radix_integer(&token.value) {
+                token.kind = TokenKind::Number;
+                token.value = number.to_string().into_bytes();
+            }
+        }
+        let mut read = None;
+        let value = match (token.kind, token.value.as_slice()) {
+            (TokenKind::Name, b"DataSource") => DataSource,
+            (TokenKind::Name, b"ASCII85Decode") => Ascii85Decode,
+            (TokenKind::Name, _) => Name,
+            (TokenKind::Number, bytes) => Number(
+                std::str::from_utf8(bytes)
+                    .ok()
+                    .and_then(|s| s.parse().ok())
+                    .ok_or_else(|| token.position()),
+            ),
+            (TokenKind::String, bytes) => Buffer(Ok(bytes.len())),
+            (TokenKind::HexString, digits) => Buffer(Ok(digits.len().div_ceil(2))),
+            (TokenKind::Operator, b"currentfile") => CurrentFile,
+            (TokenKind::Operator, b"false") => False,
+            (TokenKind::Operator, b"filter") => self.filter(),
+            (TokenKind::Operator, b"string") => match self.values.last() {
+                Some(&Number(count)) => {
+                    self.values.pop();
+                    Buffer(count)
+                }
+                _ => Other,
+            },
+            (TokenKind::Operator, consumer) => {
+                read = self.inline_read(consumer)?;
+                Other
+            }
+            _ => Other,
+        };
+        self.push(value);
+        Ok(read)
+    }
+
+    fn filter(&mut self) -> Operand {
+        use Operand::*;
+        let Some(name @ (Ascii85Decode | Name | DataSource)) = self.values.pop() else {
+            return Other;
+        };
+        // A parameter dictionary belongs to the filter, between file and name.
+        if matches!(self.values.last(), Some(Dictionary { .. })) {
+            self.values.pop();
+        }
+        match (self.values.pop(), name) {
+            (Some(CurrentFile), Ascii85Decode) | (Some(Ascii85File), _) => Ascii85File,
+            _ => Other,
+        }
+    }
+
+    fn has_ascii85_source(&self) -> bool {
+        // The last DataSource key wins. A name in a value slot is just data.
+        self.values
+            .chunks_exact(2)
+            .rev()
+            .find_map(|pair| match pair {
+                [Operand::DataSource, value] => Some(matches!(value, Operand::Ascii85File)),
+                _ => None,
+            })
+            .unwrap_or(false)
+    }
+
+    fn inline_read(&self, consumer: &[u8]) -> Result<Option<Read>, LexError> {
+        use Operand::*;
+        let read = match (consumer, self.values.as_slice()) {
+            (b"readstring", [.., source @ (CurrentFile | Ascii85File), Buffer(count)]) => {
+                let count = count.map_err(|position| {
+                    LexError::new("invalid inline readstring length", position)
+                })?;
+                match (source, count) {
+                    (_, 0) => None,
+                    (Ascii85File, _) => Some(Read::Ascii85),
+                    _ => Some(Read::Binary(count)),
+                }
+            }
+            (b"flushfile" | b"image" | b"imagemask", [.., Ascii85File])
+            | (b"image" | b"imagemask", [.., Dictionary { ascii85: true }])
+            | (b"colorimage", [.., Ascii85File, False, Number(Ok(1 | 3 | 4))]) => {
+                Some(Read::Ascii85)
+            }
+            _ => None,
+        };
+        Ok(read)
     }
 }
 
-fn string_length(token: &Token) -> Result<usize, LexError> {
-    std::str::from_utf8(&token.value)
+fn radix_integer(bytes: &[u8]) -> Option<i32> {
+    if !bytes.first()?.is_ascii_digit() {
+        return None;
+    }
+    let (base, digits) = std::str::from_utf8(bytes).ok()?.split_once('#')?;
+    let radix = base.parse().ok()?;
+    if !(2..=36).contains(&radix) || !digits.bytes().all(|b| b.is_ascii_alphanumeric()) {
+        return None;
+    }
+    u32::from_str_radix(digits, radix)
         .ok()
-        .and_then(|s| s.parse().ok())
-        .ok_or_else(|| LexError::new("invalid inline readstring length", token.position()))
+        .map(|bits| bits as i32)
 }
 
 impl Lexer<'_> {
