@@ -91,7 +91,33 @@ fn repeated_reads_resume_immediately_and_text_api_agrees() {
     assert_eq!(doc.pages.len(), 2);
     assert_eq!(doc.pages[1].ops.last(), Some(&Op::Stroke));
     assert_eq!(Document::parse_bytes(source.as_bytes()).unwrap(), doc);
-    assert!(tokenize("currentfile 1 string readstring pop )").is_err());
+    assert_eq!(
+        tokenize(source).unwrap(),
+        eikogram_postscript::lexer::tokenize_program(source.as_bytes()).unwrap()
+    );
+}
+
+#[test]
+fn public_tokenizer_consumes_only_the_declared_payload() {
+    let binary = "currentfile 1 string readstring pop )";
+    let tokens = tokenize(binary).unwrap();
+    assert_eq!(tokens.len(), 5);
+    assert_eq!(tokens.last().unwrap().value, b"pop");
+    let error = tokenize(&format!("{binary})")).unwrap_err();
+    assert_eq!(error.source_position, (1, binary.len() + 1));
+    assert_eq!(error.message, "unbalanced ')' outside a string literal");
+    assert!(tokenize("currentfile 2 string readstring pop )").is_err());
+}
+
+#[test]
+fn unrelated_currentfile_lookahead_preserves_the_next_read_and_positions() {
+    let source = "currentfile\ncurrentfile (x) readstring pop\n}showpage";
+    let tokens = tokenize(source).unwrap();
+    assert_eq!(tokens.len(), 6);
+    assert_eq!(tokens[1].value, b"currentfile");
+    assert_eq!(tokens[1].position(), (2, 1));
+    assert_eq!(tokens[5].value, b"showpage");
+    assert_eq!(tokens[5].position(), (3, 2));
 }
 
 #[test]

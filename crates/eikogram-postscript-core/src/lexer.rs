@@ -29,13 +29,18 @@ impl LexError {
 }
 
 /// Tokenize PostScript using Ruby's lexer rules, retaining numeric spellings
-/// and byte positions. String values may contain non-UTF-8 decoded bytes.
+/// and byte positions. Omit payloads of recognized direct currentfile reads.
+/// String values may contain non-UTF-8 decoded bytes.
 pub fn tokenize(source: &str) -> Result<Vec<Token>, LexError> {
     let mut lexer = Lexer::new(source.as_bytes());
+    let mut text_start = 0;
     while let Some(token) = lexer.scan_next()? {
+        let position = token.position();
         match (token.kind, token.value.as_slice()) {
             (TokenKind::ProcOpen, _) => lexer.scan_procedure::<LexError>(|_| Ok(()))?,
-            (TokenKind::Operator, b"image" | b"imagemask") => lexer.skip_direct_image()?,
+            (TokenKind::Operator, b"currentfile") => {
+                lexer.try_inline_read(position, &mut text_start)?;
+            }
             _ => {}
         }
     }

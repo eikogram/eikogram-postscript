@@ -29,7 +29,7 @@ fn unsupported((line, column): Position) -> ProgramError {
 
 /// Tokenize UTF-8 program text, omitting the payloads of literal or decimal
 /// sized currentfile reads followed by pop, and ASCII85 image sources.
-/// Image dictionaries also support a following FlateDecode filter.
+/// Both direct images and dictionaries support one following FlateDecode filter.
 /// File operators remain in the stream.
 ///
 /// # Errors
@@ -163,29 +163,27 @@ enum Data {
 }
 
 impl Lexer<'_> {
-    // The direct image form supplies a matrix before the file operand.
-    // A bare filter expression alone does not identify an image payload.
-    fn direct_image(&self) -> bool {
-        let mut tokens = self
-            .tokens
-            .iter()
-            .rev()
-            .filter(|t| t.kind != TokenKind::Dsc)
-            .map(|t| (t.kind, t.value.as_slice()));
-        matches!(
-            tokens.next(),
-            Some((TokenKind::Operator, b"image" | b"imagemask"))
-        ) && tokens.next() == Some((TokenKind::Operator, b"filter"))
-            && tokens.next() == Some((TokenKind::Name, b"ASCII85Decode"))
-            && tokens.next() == Some((TokenKind::Operator, b"currentfile"))
-            && tokens.next() == Some((TokenKind::ArrayClose, b"]"))
-    }
-
-    pub(super) fn skip_direct_image(&mut self) -> Result<(), LexError> {
-        if self.direct_image() {
-            self.skip_ascii85(self.position())?;
+    // The public tokenizer also accepts ordinary uses of currentfile, such
+    // as storing a filter with def. Restore lookahead for those expressions
+    // so their tokens are scanned normally, including any procedure bodies.
+    pub(super) fn try_inline_read(
+        &mut self,
+        at: Position,
+        text_start: &mut usize,
+    ) -> Result<(), LexError> {
+        let (offset, line, column, count) =
+            (self.offset, self.line, self.column, self.tokens.len());
+        match self.read_instruction(at) {
+            Ok(data) => self.consume_data(data, text_start),
+            Err(ProgramError::Lex(error)) => Err(error),
+            Err(ProgramError::UnsupportedInlineData(..)) => {
+                self.offset = offset;
+                self.line = line;
+                self.column = column;
+                self.tokens.truncate(count);
+                Ok(())
+            }
         }
-        Ok(())
     }
 
     fn word(&mut self, kind: TokenKind, at: Position) -> Result<&[u8], ProgramError> {
@@ -202,19 +200,35 @@ impl Lexer<'_> {
         Ok(())
     }
 
+    fn read_direct_image(&mut self, at: Position) -> Result<Data, ProgramError> {
+        self.require(TokenKind::Operator, b"filter", at)?;
+        let mut next = self.scan_next()?.ok_or_else(|| unsupported(at))?;
+        if next.kind == TokenKind::Name && next.value == b"FlateDecode" {
+            self.require(TokenKind::Operator, b"filter", at)?;
+            next = self.scan_next()?.ok_or_else(|| unsupported(at))?;
+        }
+        match (next.kind, next.value.as_slice()) {
+            (TokenKind::Operator, b"image" | b"imagemask") => Ok(Data::Ascii85),
+            _ => Err(unsupported(at)),
+        }
+    }
+
     fn read_instruction(&mut self, at: Position) -> Result<Data, ProgramError> {
+        // A direct image has a matrix before currentfile. A filter alone
+        // does not establish where an image payload starts.
+        let after_matrix = self
+            .tokens
+            .iter()
+            .rev()
+            .filter(|t| t.kind != TokenKind::Dsc)
+            .nth(1)
+            .is_some_and(|t| t.kind == TokenKind::ArrayClose);
         let buffer = self
             .scan_token(StringSyntax::ReadBuffer)?
             .ok_or_else(|| unsupported(at))?;
         let size = match buffer.kind {
-            TokenKind::Name if buffer.value == b"ASCII85Decode" => {
-                self.require(TokenKind::Operator, b"filter", at)?;
-                self.word(TokenKind::Operator, at)?;
-                return if self.direct_image() {
-                    Ok(Data::Ascii85)
-                } else {
-                    Err(unsupported(at))
-                };
+            TokenKind::Name if after_matrix && buffer.value == b"ASCII85Decode" => {
+                return self.read_direct_image(at);
             }
             TokenKind::String => buffer.value.len(),
             TokenKind::HexString => buffer.value.len().div_ceil(2),

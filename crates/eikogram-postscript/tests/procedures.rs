@@ -98,6 +98,7 @@ fn tokenizing_an_image_procedure_does_not_consume_the_following_source() {
 fn binary_readstring_does_not_end_a_procedure_or_swallow_the_next_token() {
     let source = "%!PS\ncurrentfile 3 string readstring pop\n}}} showpage\n";
     let tokens = tokenize_program(source.as_bytes()).unwrap();
+    assert_eq!(tokenize(source).unwrap(), tokens);
     assert_eq!(tokens[4].value, b"pop");
     assert_eq!(tokens[5].value, b"showpage");
     assert_eq!(tokens[5].position(), (3, 5));
@@ -112,6 +113,66 @@ fn binary_readstring_does_not_end_a_procedure_or_swallow_the_next_token() {
     ));
     let bytes = b"currentfile 5 string readstring pop\r\n \xff\0}\nshowpage";
     assert_eq!(Document::parse_bytes(bytes).unwrap().pages.len(), 1);
+}
+
+#[test]
+fn binary_open_brace_cannot_hide_the_next_image_instruction() {
+    let source = concat!(
+        "currentfile 1 string readstring pop\r\n{",
+        "1 1 8 [1 0 0 1 0 0] currentfile /ASCII85Decode filter image\n",
+        "!!!!!~>showpage\n",
+    );
+    let tokens = tokenize(source).unwrap();
+    assert_eq!(tokens, tokenize_program(source.as_bytes()).unwrap());
+    assert_eq!(tokens[5].value, b"1");
+    assert_eq!(tokens[5].position(), (2, 2));
+    assert_eq!(tokens.last().unwrap().position(), (3, 8));
+    assert_eq!(Document::parse(source).unwrap().pages.len(), 1);
+}
+
+#[test]
+fn direct_ascii85_images_allow_one_flate_filter_and_resume_at_the_terminator() {
+    for operator in ["image", "imagemask"] {
+        let source = format!(
+            "1 1 8 [1 0 0 1 0 0] currentfile /ASCII85Decode filter /FlateDecode filter {operator}\n\
+             !!!!!~>showpage\n"
+        );
+        let tokens = tokenize(&source).unwrap();
+        assert_eq!(tokens, tokenize_program(source.as_bytes()).unwrap());
+        assert_eq!(tokens[tokens.len() - 2].value, operator.as_bytes());
+        assert_eq!(tokens.last().unwrap().value, b"showpage");
+        assert_eq!(tokens.last().unwrap().position(), (2, 8));
+        assert_eq!(Document::parse(&source).unwrap().pages.len(), 1);
+        assert!(matches!(
+            Document::parse(&format!("{source}}}")),
+            Err(ParseError::UnexpectedClose {
+                line: 3,
+                column: 1,
+                ..
+            })
+        ));
+        let truncated = source.replace("~>", "");
+        assert!(tokenize(&truncated).is_err());
+        assert!(matches!(
+            Document::parse(&truncated),
+            Err(ParseError::Lex(_))
+        ));
+    }
+}
+
+#[test]
+fn direct_images_reject_unknown_or_repeated_filters_before_the_payload() {
+    for chain in [
+        "/RunLengthDecode filter",
+        "/FlateDecode filter /FlateDecode filter",
+    ] {
+        let source =
+            format!("1 1 8 [1 0 0 1 0 0] currentfile /ASCII85Decode filter {chain} image\n!!!!!~>");
+        assert!(matches!(
+            Document::parse(&source),
+            Err(ParseError::UnsupportedInlineData { .. })
+        ));
+    }
 }
 
 #[test]
