@@ -71,7 +71,8 @@
 //! `canvas-flag`, `shape-approximated` (shapes lowered as paths),
 //! `empty-path`, `empty-paint`, `paint-split` (a run carrying both fill and
 //! stroke lowers to two operators), `fill-pattern-unsupported`,
-//! `hatch-pattern-unsupported`, `stroke-none-with-zero-width`,
+//! `hatch-pattern-unsupported`, `gradient-fill-unsupported`,
+//! `paint-opacity-unsupported`, `stroke-none-with-zero-width`,
 //! `arc-approximated`, `run-provenance`, `run-device-paint`, `run-scale`,
 //! `clip-missing`, `clip-redefined`, `clip-unused`,
 //! `clip-reset-unsupported`, `clip-from-path-unsupported`,
@@ -714,6 +715,7 @@ impl Projector {
             stroke: None,
             clip: self.state.clip,
             stroke_from_fill: false,
+            opacity: 1.0,
         };
         if fill {
             paint.fill = Some(Fill::solid(self.state.color));
@@ -745,6 +747,7 @@ impl Projector {
                 dash,
                 cap: Some(cap),
                 join: Some(join),
+                opacity: 1.0,
             });
         }
         let geometry = PathGeometry {
@@ -900,6 +903,7 @@ impl Projector {
                 stroke: None,
                 clip: self.state.clip,
                 stroke_from_fill: false,
+                opacity: 1.0,
             },
             arrangement: Arrangement::RegionFillFirst,
             body: DrawBody::Text(text),
@@ -1625,7 +1629,19 @@ impl Lowerer {
 
     fn emit_paint(&mut self, paint: &PathPaint) {
         let mut fill_color: Option<Color> = None;
+        if paint.opacity != ::eikogram::PathPaint::OPAQUE {
+            self.loss.push(
+                "paint-opacity-unsupported",
+                "run opacity is not carried by the PostScript paint operators; the run is painted opaque",
+            );
+        }
         if let Some(fill) = &paint.fill {
+            if fill.opacity != ::eikogram::PathPaint::OPAQUE {
+                self.loss.push(
+                    "paint-opacity-unsupported",
+                    "fill opacity is not carried by the PostScript paint operators; the fill is painted opaque",
+                );
+            }
             match &fill.style {
                 FillStyle::None => {}
                 FillStyle::Solid { color } => fill_color = Some(*color),
@@ -1636,6 +1652,10 @@ impl Lowerer {
                 FillStyle::HatchRef { id } => self.loss.push(
                     "hatch-pattern-unsupported",
                     format!("a hatch fill reference ({id}) is not lowered to PostScript"),
+                ),
+                FillStyle::Gradient(_) => self.loss.push(
+                    "gradient-fill-unsupported",
+                    "a gradient fill is not lowered to a PostScript shading",
                 ),
             }
         }
@@ -1648,7 +1668,14 @@ impl Lowerer {
                     dash,
                     cap,
                     join,
+                    opacity,
                 } => {
+                    if *opacity != ::eikogram::PathPaint::OPAQUE {
+                        self.loss.push(
+                            "paint-opacity-unsupported",
+                            "stroke opacity is not carried by the PostScript paint operators; the stroke is painted opaque",
+                        );
+                    }
                     let width = match width {
                         Width::Scaled(value) => *value,
                         Width::OnePixel | Width::OneLegacy => 1.0,
