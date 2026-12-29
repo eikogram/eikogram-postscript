@@ -37,34 +37,76 @@ fn unsupported((line, column): Position) -> ProgramError {
 /// Returns [ProgramError] for unsupported file expressions, malformed input
 /// or a truncated read.
 pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
+    tokenize_with(source, |at| Err(unsupported(at)))
+}
+
+// Both APIs recognize the same payloads. Program decoding rejects unknown
+// file expressions, while the public tokenizer keeps their ordinary tokens.
+pub(super) fn tokenize_with<E: From<LexError>>(
+    source: &[u8],
+    on_unsupported: impl Fn(Position) -> Result<(), E>,
+) -> Result<Vec<Token>, E> {
     let mut lexer = Lexer::new(source);
     let mut text_start = 0;
     let mut marks: Vec<Frame> = Vec::new();
     while let Some(token) = lexer.scan_next()? {
+        if token.kind == TokenKind::ProcOpen {
+            lexer.scan_procedure(&on_unsupported)?;
+            if let Some(parent) = marks.last_mut() {
+                parent.value();
+            }
+            continue;
+        }
+        // Keep the current token, but undo any lookahead if this is an
+        // ordinary file expression, such as a filter stored with def.
+        let (offset, line, column, count) =
+            (lexer.offset, lexer.line, lexer.column, lexer.tokens.len());
+        match lexer.inline_instruction(&mut marks) {
+            Ok(Some(data)) => lexer.consume_data(data, &mut text_start)?,
+            Ok(None) => {}
+            Err(ProgramError::Lex(error)) => return Err(error.into()),
+            Err(ProgramError::UnsupportedInlineData(line_no, col)) => {
+                on_unsupported((line_no, col))?;
+                lexer.offset = offset;
+                lexer.line = line;
+                lexer.column = column;
+                lexer.tokens.truncate(count);
+                if let Some(frame) = marks.last_mut() {
+                    frame.slot = Slot::Invalid;
+                    frame.inline = None;
+                }
+            }
+        }
+    }
+    if let Some(at) = marks.iter().find_map(|frame| frame.inline) {
+        on_unsupported(at)?;
+    }
+    lexer.validate_text(text_start)?;
+    Ok(lexer.tokens)
+}
+
+impl Lexer<'_> {
+    fn inline_instruction(&mut self, marks: &mut Vec<Frame>) -> Result<Option<Data>, ProgramError> {
+        let Some(token) = self.tokens.last() else {
+            return Ok(None);
+        };
         let position = token.position();
         let depth = marks.len();
         match (token.kind, token.value.as_slice(), marks.last_mut()) {
-            (TokenKind::ProcOpen, _, parent) => {
-                lexer.scan_procedure(|at| Err(unsupported(at)))?;
-                if let Some(parent) = parent {
-                    parent.value();
-                }
-            }
             (TokenKind::Operator, b"currentfile", None) => {
-                let data = lexer.read_instruction(position)?;
-                lexer.consume_data(data, &mut text_start)?;
+                return self.read_instruction(position).map(Some);
             }
             (TokenKind::Operator, b"currentfile", Some(dict))
                 if depth == 1 && dict.slot == Slot::Source =>
             {
-                lexer.require(TokenKind::Name, b"ASCII85Decode", position)?;
-                lexer.require(TokenKind::Operator, b"filter", position)?;
+                self.require(TokenKind::Name, b"ASCII85Decode", position)?;
+                self.require(TokenKind::Operator, b"filter", position)?;
                 dict.inline = Some(position);
                 dict.slot = Slot::AfterAscii85;
             }
             (TokenKind::Operator, b"currentfile", _) => return Err(unsupported(position)),
             (TokenKind::Name, b"FlateDecode", Some(dict)) if dict.slot == Slot::AfterAscii85 => {
-                lexer.require(
+                self.require(
                     TokenKind::Operator,
                     b"filter",
                     dict.inline.unwrap_or(position),
@@ -82,20 +124,19 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
                 });
             }
             (TokenKind::DictClose | TokenKind::ArrayClose, _, _) => {
-                let Some(closed) = marks.pop() else { continue };
+                let Some(closed) = marks.pop() else {
+                    return Ok(None);
+                };
                 if let Some(at) = closed.inline {
                     if token.kind != TokenKind::DictClose
                         || !matches!(closed.slot, Slot::Key | Slot::AfterAscii85)
                     {
                         return Err(unsupported(at));
                     }
-                    if !matches!(
-                        lexer.word(TokenKind::Operator, at)?,
-                        b"image" | b"imagemask"
-                    ) {
+                    if !matches!(self.word(TokenKind::Operator, at)?, b"image" | b"imagemask") {
                         return Err(unsupported(at));
                     }
-                    lexer.consume_data(Data::Ascii85, &mut text_start)?;
+                    return Ok(Some(Data::Ascii85));
                 }
                 if let Some(parent) = marks.last_mut() {
                     parent.value();
@@ -104,12 +145,8 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
             (_, _, Some(dict)) => dict.observe(token)?,
             _ => {}
         }
+        Ok(None)
     }
-    if let Some(at) = marks.iter().find_map(|frame| frame.inline) {
-        return Err(unsupported(at));
-    }
-    lexer.validate_text(text_start)?;
-    Ok(lexer.tokens)
 }
 
 // A nested composite occupies one value slot. Never infer a source from
@@ -163,29 +200,6 @@ enum Data {
 }
 
 impl Lexer<'_> {
-    // The public tokenizer also accepts ordinary uses of currentfile, such
-    // as storing a filter with def. Restore lookahead for those expressions
-    // so their tokens are scanned normally, including any procedure bodies.
-    pub(super) fn try_inline_read(
-        &mut self,
-        at: Position,
-        text_start: &mut usize,
-    ) -> Result<(), LexError> {
-        let (offset, line, column, count) =
-            (self.offset, self.line, self.column, self.tokens.len());
-        match self.read_instruction(at) {
-            Ok(data) => self.consume_data(data, text_start),
-            Err(ProgramError::Lex(error)) => Err(error),
-            Err(ProgramError::UnsupportedInlineData(..)) => {
-                self.offset = offset;
-                self.line = line;
-                self.column = column;
-                self.tokens.truncate(count);
-                Ok(())
-            }
-        }
-    }
-
     fn word(&mut self, kind: TokenKind, at: Position) -> Result<&[u8], ProgramError> {
         match self.scan_next() {
             Ok(Some(t)) if t.kind == kind => Ok(&t.value),

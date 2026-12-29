@@ -130,6 +130,54 @@ fn ascii85_flate_image_dictionaries_skip_opaque_data_and_resume_parsing() {
     assert_image_payload_skipped(" /FlateDecode filter");
 }
 
+#[test]
+fn public_tokenizer_skips_dictionary_ascii85_payloads() {
+    assert_dictionary_tokens("");
+}
+
+#[test]
+fn public_tokenizer_skips_dictionary_ascii85_flate_payloads() {
+    assert_dictionary_tokens(" /FlateDecode filter");
+}
+
+#[test]
+fn a_dictionary_without_an_image_operator_cannot_hide_the_next_read() {
+    let source = "<< /DataSource currentfile /ASCII85Decode filter >>\n\
+                  currentfile 1 string readstring pop\n}showpage";
+    let tokens = tokenize(source).unwrap();
+    assert_eq!(tokens[5].value, b">>");
+    assert_eq!(tokens[6].value, b"currentfile");
+    assert_eq!(tokens[6].position(), (2, 1));
+    assert_eq!(tokens[11].value, b"showpage");
+    assert_eq!(tokens[11].position(), (3, 2));
+    assert!(matches!(
+        Document::parse(source),
+        Err(ParseError::UnsupportedInlineData { .. })
+    ));
+}
+
+fn assert_dictionary_tokens(chain: &str) {
+    for operator in ["image", "imagemask"] {
+        let source = format!(
+            "%!PS\n<< /ImageType 1 /Width 1 /Height 1 /BitsPerComponent 8 /Decode [0 1] \
+             /ImageMatrix [1 0 0 1 0 0] /DataSource currentfile /ASCII85Decode filter{chain} \
+             >> {operator}\n!!}}{{>!~>\nshowpage\n"
+        );
+        let expected = eikogram_postscript::lexer::tokenize_program(source.as_bytes()).unwrap();
+        assert_eq!(Document::parse(&source).unwrap().pages.len(), 1);
+        let tokens = tokenize(&source).unwrap();
+        assert_eq!(tokens, expected);
+        assert_eq!(tokens[tokens.len() - 2].value, operator.as_bytes());
+        assert_eq!(tokens.last().unwrap().value, b"showpage");
+        assert_eq!(tokens.last().unwrap().position(), (4, 1));
+
+        let truncated = source.replace("~>", "");
+        let error = tokenize(&truncated).unwrap_err();
+        assert_eq!(error.message, "unterminated inline ASCII85 data");
+        assert_eq!(error.source_position, (3, 1));
+    }
+}
+
 fn assert_image_payload_skipped(chain: &str) {
     for operator in ["image", "imagemask"] {
         let mut source = format!(

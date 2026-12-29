@@ -75,6 +75,30 @@ fn tokens_preserve_all_kinds_values_positions_and_literal_flags() {
 }
 
 #[test]
+fn dictionary_image_payloads_are_opaque_through_the_c_tokenizer() {
+    for chain in ["", " /FlateDecode filter"] {
+        let source = format!(
+            "%!PS\n<< /DataSource currentfile /ASCII85Decode filter{chain} >> image\n\
+             !!}}{{>!~>\nshowpage\n"
+        );
+        unsafe {
+            let result = postscript_rs_tokenize(source.as_ptr(), source.len());
+            assert_eq!(postscript_rs_result_status(result), PostscriptRsStatus::Ok);
+            let count = postscript_rs_token_count(result);
+            assert_eq!(count, if chain.is_empty() { 8 } else { 10 });
+            assert_eq!(
+                bytes(postscript_rs_token(result, count - 2).value),
+                b"image"
+            );
+            let last = postscript_rs_token(result, count - 1);
+            assert_eq!(bytes(last.value), b"showpage");
+            assert_eq!((last.line, last.column), (4, 1));
+            postscript_rs_result_free(result);
+        }
+    }
+}
+
+#[test]
 fn lexer_errors_keep_the_core_message_and_byte_position() {
     for (source, message, position) in [
         ("1\n )", "unbalanced ')' outside a string literal", (2, 2)),
