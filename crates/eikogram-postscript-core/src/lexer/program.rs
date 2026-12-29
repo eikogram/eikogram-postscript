@@ -1,5 +1,5 @@
 //! Inline data is recognized lexically. Only top-level string reads and
-//! ASCII85 image dictionaries may consume bytes. A `currentfile` operator
+//! ASCII85 image sources may consume bytes. A `currentfile` operator
 //! inside a procedure is always unsupported, even if it is never executed.
 //!
 //! Known limitation: strings can construct or execute `currentfile` at
@@ -28,8 +28,9 @@ fn unsupported((line, column): Position) -> ProgramError {
 }
 
 /// Tokenize UTF-8 program text, omitting the payloads of literal or decimal
-/// sized currentfile reads followed by pop, and ASCII85 image dictionaries
-/// with an optional FlateDecode filter. File operators remain in the stream.
+/// sized currentfile reads followed by pop, and ASCII85 image sources.
+/// Image dictionaries also support a following FlateDecode filter.
+/// File operators remain in the stream.
 ///
 /// # Errors
 ///
@@ -44,7 +45,7 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
         let depth = marks.len();
         match (token.kind, token.value.as_slice(), marks.last_mut()) {
             (TokenKind::ProcOpen, _, parent) => {
-                lexer.scan_procedure()?;
+                lexer.scan_procedure(|at| Err(unsupported(at)))?;
                 if let Some(parent) = parent {
                     parent.value();
                 }
@@ -162,6 +163,31 @@ enum Data {
 }
 
 impl Lexer<'_> {
+    // The direct image form supplies a matrix before the file operand.
+    // A bare filter expression alone does not identify an image payload.
+    fn direct_image(&self) -> bool {
+        let mut tokens = self
+            .tokens
+            .iter()
+            .rev()
+            .filter(|t| t.kind != TokenKind::Dsc)
+            .map(|t| (t.kind, t.value.as_slice()));
+        matches!(
+            tokens.next(),
+            Some((TokenKind::Operator, b"image" | b"imagemask"))
+        ) && tokens.next() == Some((TokenKind::Operator, b"filter"))
+            && tokens.next() == Some((TokenKind::Name, b"ASCII85Decode"))
+            && tokens.next() == Some((TokenKind::Operator, b"currentfile"))
+            && tokens.next() == Some((TokenKind::ArrayClose, b"]"))
+    }
+
+    pub(super) fn skip_direct_image(&mut self) -> Result<(), LexError> {
+        if self.direct_image() {
+            self.skip_ascii85(self.position())?;
+        }
+        Ok(())
+    }
+
     fn word(&mut self, kind: TokenKind, at: Position) -> Result<&[u8], ProgramError> {
         match self.scan_next() {
             Ok(Some(t)) if t.kind == kind => Ok(&t.value),
@@ -181,6 +207,15 @@ impl Lexer<'_> {
             .scan_token(StringSyntax::ReadBuffer)?
             .ok_or_else(|| unsupported(at))?;
         let size = match buffer.kind {
+            TokenKind::Name if buffer.value == b"ASCII85Decode" => {
+                self.require(TokenKind::Operator, b"filter", at)?;
+                self.word(TokenKind::Operator, at)?;
+                return if self.direct_image() {
+                    Ok(Data::Ascii85)
+                } else {
+                    Err(unsupported(at))
+                };
+            }
             TokenKind::String => buffer.value.len(),
             TokenKind::HexString => buffer.value.len().div_ceil(2),
             TokenKind::Number => {
@@ -255,18 +290,20 @@ impl Lexer<'_> {
                     }
                 }
             }
-            Data::Ascii85 => loop {
-                let Some(byte) = self.peek() else {
-                    return Err(LexError::new("unterminated inline ASCII85 data", start));
-                };
-                self.advance();
-                if byte == b'~' && self.peek() == Some(b'>') {
-                    self.advance();
-                    break;
-                }
-            },
+            Data::Ascii85 => self.skip_ascii85(start)?,
         }
         *text_start = self.offset;
         Ok(())
+    }
+
+    fn skip_ascii85(&mut self, start: Position) -> Result<(), LexError> {
+        while let Some(byte) = self.peek() {
+            self.advance();
+            if byte == b'~' && self.peek() == Some(b'>') {
+                self.advance();
+                return Ok(());
+            }
+        }
+        Err(LexError::new("unterminated inline ASCII85 data", start))
     }
 }

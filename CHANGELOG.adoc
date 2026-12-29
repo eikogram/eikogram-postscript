@@ -10,6 +10,12 @@ fuzzing, qualification).
 Everything below is on `main` and not yet released. This is the work up to
 1.0.
 
+=== PostScript decoding
+
+* Reject stray `}` and unterminated `{` even after `showpage`. Skip inline
+  binary, hex and ASCII85 image data so payload bytes cannot be mistaken
+  for procedure delimiters. (#2354)
+
 === Position
 
 * README states the boundary with the Ruby `postscript` gem: this workspace is

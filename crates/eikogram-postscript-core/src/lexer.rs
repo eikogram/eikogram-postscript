@@ -5,17 +5,6 @@ use crate::token::{Token, TokenKind};
 mod program;
 pub use program::{tokenize_program, ProgramError};
 
-/// Machine-readable classification of a lexer failure.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-#[non_exhaustive]
-pub enum LexErrorKind {
-    /// Malformed PostScript source, or inline data that ended early.
-    Syntax,
-    /// The extent of an inline `currentfile` read cannot be determined
-    /// without evaluating the program.
-    UnknownInlineLength,
-}
-
 /// Ruby's lexer message and its one-based (line, byte column) position.
 ///
 /// Fields may be added in a minor release; build one with [`LexError::new`].
@@ -23,8 +12,6 @@ pub enum LexErrorKind {
 #[error("{message}")]
 #[non_exhaustive]
 pub struct LexError {
-    /// The category of the failure.
-    pub kind: LexErrorKind,
     /// The message Ruby's lexer raises for the same input.
     pub message: String,
     /// One-based `(line, byte column)` where the error was found.
@@ -35,7 +22,6 @@ impl LexError {
     /// An error with the given message and one-based `(line, column)`.
     pub fn new(message: impl Into<String>, source_position: (usize, usize)) -> Self {
         Self {
-            kind: LexErrorKind::Syntax,
             message: message.into(),
             source_position,
         }
@@ -46,26 +32,14 @@ impl LexError {
 /// and byte positions. String values may contain non-UTF-8 decoded bytes.
 pub fn tokenize(source: &str) -> Result<Vec<Token>, LexError> {
     let mut lexer = Lexer::new(source.as_bytes());
-    while lexer.scan_next()?.is_some() {}
-    Ok(lexer.tokens)
-}
-
-/// Tokenize byte-oriented PostScript, including non-UTF-8 inline data.
-/// Inline payloads are consumed without emitting tokens for their contents,
-/// as [`tokenize_program`] does. A `currentfile` use whose extent cannot be
-/// found lexically is a [`LexErrorKind::UnknownInlineLength`] error.
-pub fn tokenize_bytes(source: &[u8]) -> Result<Vec<Token>, LexError> {
-    tokenize_program(source).map_err(|error| match error {
-        ProgramError::Lex(error) => error,
-        ProgramError::UnsupportedInlineData(line, column) => {
-            let mut error = LexError::new(
-                "cannot determine inline currentfile data length",
-                (line, column),
-            );
-            error.kind = LexErrorKind::UnknownInlineLength;
-            error
+    while let Some(token) = lexer.scan_next()? {
+        match (token.kind, token.value.as_slice()) {
+            (TokenKind::ProcOpen, _) => lexer.scan_procedure::<LexError>(|_| Ok(()))?,
+            (TokenKind::Operator, b"image" | b"imagemask") => lexer.skip_direct_image()?,
+            _ => {}
         }
-    })
+    }
+    Ok(lexer.tokens)
 }
 
 #[derive(Clone, Copy, PartialEq)]
@@ -161,7 +135,10 @@ impl<'a> Lexer<'a> {
     }
 
     fn error(&self, message: impl Into<String>, source_position: (usize, usize)) -> LexError {
-        LexError::new(message, source_position)
+        LexError {
+            message: message.into(),
+            source_position,
+        }
     }
 
     fn emit(&mut self, kind: TokenKind, value: Vec<u8>, position: (usize, usize), literal: bool) {
@@ -393,7 +370,7 @@ fn number(mut value: &[u8]) -> bool {
 
 #[cfg(test)]
 mod tests {
-    use crate::{tokenize, tokenize_bytes, LexErrorKind, Token, TokenKind};
+    use crate::{tokenize, Token, TokenKind};
     use TokenKind::*;
 
     fn token(kind: TokenKind, value: &[u8], line: usize, column: usize) -> Token {
@@ -411,19 +388,6 @@ mod tests {
         assert_eq!(error.message, message, "source: {source:?}");
         assert_eq!(error.to_string(), message);
         assert_eq!(error.source_position, position, "source: {source:?}");
-    }
-
-    #[test]
-    fn tokenize_bytes_skips_binary_payloads_and_classifies_failures() {
-        let tokens =
-            tokenize_bytes(b"currentfile 6 string readstring pop\r\n \xff\n}\0>}").unwrap();
-        assert_eq!(tokens.len(), 6);
-        assert_eq!(tokens[5], token(ProcClose, b"}", 3, 4));
-        let unknown = tokenize_bytes(b"currentfile size string readstring pop").unwrap_err();
-        assert_eq!(unknown.kind, LexErrorKind::UnknownInlineLength);
-        assert_eq!(unknown.source_position, (1, 1));
-        let truncated = tokenize_bytes(b"currentfile 9 string readstring pop\nab").unwrap_err();
-        assert_eq!(truncated.kind, LexErrorKind::Syntax);
     }
 
     #[test]
