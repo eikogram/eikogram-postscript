@@ -32,6 +32,109 @@ fn readstring_consumes_exactly_the_requested_bytes() {
 }
 
 #[test]
+fn readstring_uses_the_size_of_a_named_buffer() {
+    let source = b"%!PS\n/buf 3 string def\ncurrentfile buf readstring\n\
+                   \xff\x00\xfe pop pop 0 0 moveto 1 1 lineto stroke showpage";
+    let document = Document::parse_bytes(source).unwrap();
+    assert_eq!(document.pages.len(), 1);
+    assert!(document.pages[0].ops.ends_with(&[
+        Op::Moveto { x: 0.0, y: 0.0 },
+        Op::Lineto { x: 1.0, y: 1.0 },
+        Op::Stroke,
+    ]));
+}
+
+#[test]
+fn exch_can_put_a_preallocated_buffer_after_currentfile() {
+    let source = b"3 string currentfile exch readstring\n\xff\xfe\xfdstroke showpage";
+    let document = Document::parse_bytes(source).unwrap();
+    assert_eq!(
+        document.pages,
+        [Page::new(vec![
+            unsupported("string"),
+            unsupported("currentfile"),
+            unsupported("exch"),
+            unsupported("readstring"),
+            Op::Stroke,
+        ])]
+    );
+}
+
+#[test]
+fn readline_consumes_binary_data_only_through_the_line_ending() {
+    for ending in [b"\n".as_slice(), b"\r", b"\r\n"] {
+        let mut source = b"currentfile 10 string readline\n\xff\xfe".to_vec();
+        source.extend_from_slice(ending);
+        source.extend_from_slice(b"stroke showpage");
+        let document = Document::parse_bytes(&source).unwrap();
+        assert_eq!(
+            document.pages,
+            [Page::new(vec![
+                unsupported("currentfile"),
+                unsupported("string"),
+                unsupported("readline"),
+                Op::Stroke,
+            ])]
+        );
+    }
+}
+
+#[test]
+fn named_reads_use_the_latest_buffer_without_executing_procedure_bodies() {
+    let source = b"/buf 3 string def\n\
+                   { /buf 1 string def } pop\n\
+                   currentfile buf readstring\n\xff(} pop pop\n\
+                   buf currentfile exch readstring\n\xfe)} pop pop\n\
+                   /buf <00> def currentfile buf readstring\n\xff}";
+    assert!(matches!(
+        Document::parse_bytes(source),
+        Err(ParseError::UnexpectedClose {
+            line: 8,
+            column: 2,
+            ..
+        })
+    ));
+}
+
+#[test]
+fn missing_or_replaced_buffers_do_not_hide_program_text() {
+    for prefix in [
+        "currentfile buf readstring",
+        "{ /buf 1 string def } currentfile buf readstring",
+        "/buf 1 string def /buf 0 def currentfile buf readstring",
+        "/buf 1 string def /buf {} def currentfile buf readline",
+        "/buf 1 string def currentfile /buf readstring",
+        "currentfile 1 string exch readstring",
+    ] {
+        let source = format!("{prefix}\n}}");
+        assert!(
+            matches!(
+                Document::parse(&source),
+                Err(ParseError::UnexpectedClose { .. })
+            ),
+            "{prefix}"
+        );
+    }
+}
+
+#[test]
+fn readline_respects_buffer_capacity_and_validates_the_following_program() {
+    let prefix = b"/buf 2 string def currentfile buf readline\r\n";
+    let parse = |data: &[u8]| Document::parse_bytes(&[prefix.as_slice(), data].concat());
+    assert!(parse(b"\xff\xfe").is_ok());
+    assert!(matches!(
+        parse(b"\xff\xfe\r\n}"),
+        Err(ParseError::UnexpectedClose { .. })
+    ));
+    assert!(matches!(
+        parse(b"\n}"),
+        Err(ParseError::UnexpectedClose { .. })
+    ));
+    assert!(matches!(parse(b"\xff\xfe\xfd\n"), Err(ParseError::Lex(_))));
+    assert!(matches!(parse(b"\xff\n\xfe"), Err(ParseError::Lex(_))));
+}
+
+#[test]
 fn radix_readstring_lengths_consume_the_same_bytes_as_decimal_lengths() {
     for (literal, count) in [("16#3", 3), ("2#11", 3), ("16#A", 10), ("36#z", 35)] {
         let mut source = format!("currentfile {literal} string readstring\n").into_bytes();

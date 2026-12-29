@@ -245,7 +245,9 @@ impl Document {
 
     /// Parses a PostScript program with inline file data. Pass the original
     /// bytes so that `currentfile N string readstring` reads exactly N bytes.
-    /// Direct ASCII85 filter reads consume through `~>`. The file operators
+    /// Buffers can also be named with `def` or reordered with `exch`.
+    /// `readline` consumes one line within the buffer capacity, and ASCII85
+    /// filter reads consume through `~>`. The file operators
     /// remain unsupported ops and the payload is omitted from the page model.
     ///
     /// # Errors
