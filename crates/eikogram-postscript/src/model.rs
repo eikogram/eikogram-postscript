@@ -252,9 +252,13 @@ impl Document {
     ///   `readhexstring` skips two hex digits per byte, ignoring whitespace.
     ///   The buffer is a string literal, a hex string literal or `n string`
     ///   with a nonnegative decimal integer length.
+    /// * An image matrix followed by `currentfile /ASCII85Decode filter`
+    ///   and `image` or `imagemask` skips through the first `~>`.
     /// * `<< /DataSource currentfile /ASCII85Decode filter >> image` or
-    ///   `imagemask` skips through the first `~>`. One `/FlateDecode filter`
-    ///   may follow the ASCII85 filter. Image data is not decoded.
+    ///   `imagemask` skips through the first `~>`.
+    ///
+    /// In either image form, one `/FlateDecode filter` may follow the
+    /// ASCII85 filter. Image data is not decoded.
     ///
     /// The file operators remain [`Op::Unsupported`]. Recognition is lexical.
     /// Names and strings constructed at runtime are not evaluated.

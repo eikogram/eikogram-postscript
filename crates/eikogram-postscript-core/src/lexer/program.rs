@@ -1,5 +1,5 @@
 //! Inline data is recognized lexically. Only top-level string reads and
-//! ASCII85 image dictionaries may consume bytes. A `currentfile` operator
+//! ASCII85 image sources may consume bytes. A `currentfile` operator
 //! inside a procedure is always unsupported, even if it is never executed.
 //!
 //! Known limitation: strings can construct or execute `currentfile` at
@@ -28,42 +28,85 @@ fn unsupported((line, column): Position) -> ProgramError {
 }
 
 /// Tokenize UTF-8 program text, omitting the payloads of literal or decimal
-/// sized currentfile reads followed by pop, and ASCII85 image dictionaries
-/// with an optional FlateDecode filter. File operators remain in the stream.
+/// sized currentfile reads followed by pop, and ASCII85 image sources.
+/// Both direct images and dictionaries support one following FlateDecode filter.
+/// File operators remain in the stream.
 ///
 /// # Errors
 ///
 /// Returns [ProgramError] for unsupported file expressions, malformed input
 /// or a truncated read.
 pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
+    tokenize_with(source, |at| Err(unsupported(at)))
+}
+
+// Both APIs recognize the same payloads. Program decoding rejects unknown
+// file expressions, while the public tokenizer keeps their ordinary tokens.
+pub(super) fn tokenize_with<E: From<LexError>>(
+    source: &[u8],
+    on_unsupported: impl Fn(Position) -> Result<(), E>,
+) -> Result<Vec<Token>, E> {
     let mut lexer = Lexer::new(source);
     let mut text_start = 0;
     let mut marks: Vec<Frame> = Vec::new();
     while let Some(token) = lexer.scan_next()? {
+        if token.kind == TokenKind::ProcOpen {
+            lexer.scan_procedure(&on_unsupported)?;
+            if let Some(parent) = marks.last_mut() {
+                parent.value();
+            }
+            continue;
+        }
+        // Keep the current token, but undo any lookahead if this is an
+        // ordinary file expression, such as a filter stored with def.
+        let (offset, line, column, count) =
+            (lexer.offset, lexer.line, lexer.column, lexer.tokens.len());
+        match lexer.inline_instruction(&mut marks) {
+            Ok(Some(data)) => lexer.consume_data(data, &mut text_start)?,
+            Ok(None) => {}
+            Err(ProgramError::Lex(error)) => return Err(error.into()),
+            Err(ProgramError::UnsupportedInlineData(line_no, col)) => {
+                on_unsupported((line_no, col))?;
+                lexer.offset = offset;
+                lexer.line = line;
+                lexer.column = column;
+                lexer.tokens.truncate(count);
+                if let Some(frame) = marks.last_mut() {
+                    frame.slot = Slot::Invalid;
+                    frame.inline = None;
+                }
+            }
+        }
+    }
+    if let Some(at) = marks.iter().find_map(|frame| frame.inline) {
+        on_unsupported(at)?;
+    }
+    lexer.validate_text(text_start)?;
+    Ok(lexer.tokens)
+}
+
+impl Lexer<'_> {
+    fn inline_instruction(&mut self, marks: &mut Vec<Frame>) -> Result<Option<Data>, ProgramError> {
+        let Some(token) = self.tokens.last() else {
+            return Ok(None);
+        };
         let position = token.position();
         let depth = marks.len();
         match (token.kind, token.value.as_slice(), marks.last_mut()) {
-            (TokenKind::ProcOpen, _, parent) => {
-                lexer.scan_procedure()?;
-                if let Some(parent) = parent {
-                    parent.value();
-                }
-            }
             (TokenKind::Operator, b"currentfile", None) => {
-                let data = lexer.read_instruction(position)?;
-                lexer.consume_data(data, &mut text_start)?;
+                return self.read_instruction(position).map(Some);
             }
             (TokenKind::Operator, b"currentfile", Some(dict))
                 if depth == 1 && dict.slot == Slot::Source =>
             {
-                lexer.require(TokenKind::Name, b"ASCII85Decode", position)?;
-                lexer.require(TokenKind::Operator, b"filter", position)?;
+                self.require(TokenKind::Name, b"ASCII85Decode", position)?;
+                self.require(TokenKind::Operator, b"filter", position)?;
                 dict.inline = Some(position);
                 dict.slot = Slot::AfterAscii85;
             }
             (TokenKind::Operator, b"currentfile", _) => return Err(unsupported(position)),
             (TokenKind::Name, b"FlateDecode", Some(dict)) if dict.slot == Slot::AfterAscii85 => {
-                lexer.require(
+                self.require(
                     TokenKind::Operator,
                     b"filter",
                     dict.inline.unwrap_or(position),
@@ -81,20 +124,19 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
                 });
             }
             (TokenKind::DictClose | TokenKind::ArrayClose, _, _) => {
-                let Some(closed) = marks.pop() else { continue };
+                let Some(closed) = marks.pop() else {
+                    return Ok(None);
+                };
                 if let Some(at) = closed.inline {
                     if token.kind != TokenKind::DictClose
                         || !matches!(closed.slot, Slot::Key | Slot::AfterAscii85)
                     {
                         return Err(unsupported(at));
                     }
-                    if !matches!(
-                        lexer.word(TokenKind::Operator, at)?,
-                        b"image" | b"imagemask"
-                    ) {
+                    if !matches!(self.word(TokenKind::Operator, at)?, b"image" | b"imagemask") {
                         return Err(unsupported(at));
                     }
-                    lexer.consume_data(Data::Ascii85, &mut text_start)?;
+                    return Ok(Some(Data::Ascii85));
                 }
                 if let Some(parent) = marks.last_mut() {
                     parent.value();
@@ -103,12 +145,8 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
             (_, _, Some(dict)) => dict.observe(token)?,
             _ => {}
         }
+        Ok(None)
     }
-    if let Some(at) = marks.iter().find_map(|frame| frame.inline) {
-        return Err(unsupported(at));
-    }
-    lexer.validate_text(text_start)?;
-    Ok(lexer.tokens)
 }
 
 // A nested composite occupies one value slot. Never infer a source from
@@ -176,11 +214,36 @@ impl Lexer<'_> {
         Ok(())
     }
 
+    fn read_direct_image(&mut self, at: Position) -> Result<Data, ProgramError> {
+        self.require(TokenKind::Operator, b"filter", at)?;
+        let mut next = self.scan_next()?.ok_or_else(|| unsupported(at))?;
+        if next.kind == TokenKind::Name && next.value == b"FlateDecode" {
+            self.require(TokenKind::Operator, b"filter", at)?;
+            next = self.scan_next()?.ok_or_else(|| unsupported(at))?;
+        }
+        match (next.kind, next.value.as_slice()) {
+            (TokenKind::Operator, b"image" | b"imagemask") => Ok(Data::Ascii85),
+            _ => Err(unsupported(at)),
+        }
+    }
+
     fn read_instruction(&mut self, at: Position) -> Result<Data, ProgramError> {
+        // A direct image has a matrix before currentfile. A filter alone
+        // does not establish where an image payload starts.
+        let after_matrix = self
+            .tokens
+            .iter()
+            .rev()
+            .filter(|t| t.kind != TokenKind::Dsc)
+            .nth(1)
+            .is_some_and(|t| t.kind == TokenKind::ArrayClose);
         let buffer = self
             .scan_token(StringSyntax::ReadBuffer)?
             .ok_or_else(|| unsupported(at))?;
         let size = match buffer.kind {
+            TokenKind::Name if after_matrix && buffer.value == b"ASCII85Decode" => {
+                return self.read_direct_image(at);
+            }
             TokenKind::String => buffer.value.len(),
             TokenKind::HexString => buffer.value.len().div_ceil(2),
             TokenKind::Number => {
@@ -255,18 +318,20 @@ impl Lexer<'_> {
                     }
                 }
             }
-            Data::Ascii85 => loop {
-                let Some(byte) = self.peek() else {
-                    return Err(LexError::new("unterminated inline ASCII85 data", start));
-                };
-                self.advance();
-                if byte == b'~' && self.peek() == Some(b'>') {
-                    self.advance();
-                    break;
-                }
-            },
+            Data::Ascii85 => self.skip_ascii85(start)?,
         }
         *text_start = self.offset;
         Ok(())
+    }
+
+    fn skip_ascii85(&mut self, start: Position) -> Result<(), LexError> {
+        while let Some(byte) = self.peek() {
+            self.advance();
+            if byte == b'~' && self.peek() == Some(b'>') {
+                self.advance();
+                return Ok(());
+            }
+        }
+        Err(LexError::new("unterminated inline ASCII85 data", start))
     }
 }
