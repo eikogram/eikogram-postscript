@@ -62,6 +62,29 @@ fn string_reads_skip_exactly_the_buffer_capacity_and_resume_parsing() {
 }
 
 #[test]
+fn unrelated_instructions_before_currentfile_do_not_change_the_read() {
+    for (prefix, op) in [
+        ("/width 10 def", "def"),
+        ("1 2 exch", "exch"),
+        ("/stroke load", "load"),
+    ] {
+        let source = format!("{prefix} currentfile 1 string readstring pop\nXstroke");
+        assert_eq!(
+            Document::parse_bytes(source.as_bytes()).unwrap().pages,
+            [Page::new(vec![
+                unsupported(op),
+                unsupported("currentfile"),
+                unsupported("string"),
+                unsupported("readstring"),
+                unsupported("pop"),
+                Op::Stroke,
+            ])],
+            "{prefix}"
+        );
+    }
+}
+
+#[test]
 fn repeated_reads_resume_immediately_and_text_api_agrees() {
     let source = "currentfile 2 string readstring pop  }currentfile 1 string readhexstring pop\nFFshowpage\ncurrentfile () readstring pop stroke";
     let doc = Document::parse(source).unwrap();
@@ -113,9 +136,9 @@ fn unsupported_currentfile_expressions_fail_before_lexing_the_payload() {
     for expression in [
         "/buf 3 string def currentfile buf readstring pop",
         "3 string currentfile exch readstring pop",
-        "def currentfile 3 string readstring pop",
-        "exch currentfile 3 string readstring pop",
-        "load currentfile 3 string readstring pop",
+        "currentfile /buf 3 string def buf readstring pop",
+        "currentfile 3 string exch readstring pop",
+        "currentfile /buf load readstring pop",
         "currentfile 3 string readline pop",
         "currentfile /ASCII85Decode filter false 3 colorimage",
         "<< /DataSource currentfile /ASCII85Decode filter >> colorimage",

@@ -38,13 +38,9 @@ fn unsupported((line, column): Position) -> ProgramError {
 pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
     let mut lexer = Lexer::new(source);
     let mut text_start = 0;
-    let mut after_indirection = false;
     let mut marks: Vec<Frame> = Vec::new();
     while let Some(token) = lexer.scan_next()? {
         let position = token.position();
-        let preceded_by_indirection = after_indirection;
-        after_indirection = token.kind == TokenKind::Operator
-            && matches!(token.value.as_slice(), b"def" | b"exch" | b"load");
         let depth = marks.len();
         match (token.kind, token.value.as_slice(), marks.last_mut()) {
             (TokenKind::ProcOpen, _, parent) => {
@@ -52,9 +48,6 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
                 if let Some(parent) = parent {
                     parent.value();
                 }
-            }
-            (TokenKind::Operator, b"currentfile", _) if preceded_by_indirection => {
-                return Err(unsupported(position));
             }
             (TokenKind::Operator, b"currentfile", None) => {
                 let data = lexer.read_instruction(position)?;

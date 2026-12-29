@@ -262,9 +262,9 @@ impl Document {
     /// # Errors
     ///
     /// Other `currentfile` operators return [`ParseError::UnsupportedInlineData`].
-    /// This includes any occurrence inside a procedure or immediately after
-    /// `def`, `exch` or `load`, named buffers bound via `def`, `readline`,
-    /// `colorimage`, radix-number lengths and all other filter chains.
+    /// This includes any occurrence inside a procedure, named buffers bound
+    /// via `def`, buffers supplied via `exch` or `load`, `readline`, `colorimage`,
+    /// radix-number lengths and all other filter chains.
     /// Invalid program text, malformed numbers,
     /// truncated data and unbalanced procedure braces are also errors.
     pub fn parse_bytes(source: &[u8]) -> Result<Self, ParseError> {
