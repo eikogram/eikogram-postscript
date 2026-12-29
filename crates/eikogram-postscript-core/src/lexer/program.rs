@@ -1,12 +1,12 @@
 //! Inline file reads in executable PostScript. The standalone tokenizer has
 //! no execution context and deliberately retains the Ruby token stream.
 
-use super::{whitespace, LexError, Lexer, Token, TokenKind};
+use super::{whitespace, LexError, Lexer, StringSyntax, Token, TokenKind};
 
 /// Tokenize UTF-8 program text interleaved with inline currentfile data.
 /// The file operators remain in the stream, but bytes read by them do not.
-/// Only direct reads are recognized. Procedure bodies are scanned as code
-/// without executing their file operators.
+/// Recognizes direct reads and image dictionaries with a direct ASCII85
+/// data source. Procedure bodies are scanned without executing file operators.
 ///
 /// # Errors
 ///
@@ -14,13 +14,44 @@ use super::{whitespace, LexError, Lexer, Token, TokenKind};
 pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, LexError> {
     let mut lexer = Lexer::new(source);
     let mut depth = 0usize;
+    let mut marks = Vec::new();
+    let mut image_source = false;
     let mut text_start = 0;
-    while let Some((token, operands)) = lexer.scan_next()? {
+    while let Some((token, operands)) = lexer.scan_next(StringSyntax::PostScript)? {
+        if token.kind == TokenKind::Dsc {
+            continue;
+        }
+        // Only an immediately consumed dictionary supplies the image source.
+        let from_dictionary = std::mem::take(&mut image_source);
         match token.kind {
             TokenKind::ProcOpen => depth = depth.saturating_add(1),
             TokenKind::ProcClose => depth = depth.saturating_sub(1),
-            TokenKind::Operator if depth == 0 => {
-                if let Some(read) = inline_read(&token.value, operands)? {
+            _ if depth != 0 => {}
+            TokenKind::DictOpen => marks.push(Mark::Dictionary { ascii85: false }),
+            TokenKind::ArrayOpen => marks.push(Mark::Array),
+            TokenKind::ArrayClose => {
+                marks.pop();
+            }
+            TokenKind::DictClose => {
+                image_source = matches!(marks.pop(), Some(Mark::Dictionary { ascii85: true }));
+            }
+            TokenKind::Name if token.value == b"DataSource" => {
+                if let Some(Mark::Dictionary { ascii85 }) = marks.last_mut() {
+                    *ascii85 = false;
+                }
+            }
+            TokenKind::Operator if token.value == b"filter" => {
+                if let Some(Mark::Dictionary { ascii85 }) = marks.last_mut() {
+                    let mut previous = preceding(operands);
+                    if ascii85_filter(&mut previous)
+                        && previous.next().map(word) == Some((TokenKind::Name, b"DataSource"))
+                    {
+                        *ascii85 = true;
+                    }
+                }
+            }
+            TokenKind::Operator => {
+                if let Some(read) = inline_read(&token.value, operands, from_dictionary)? {
                     lexer.validate_text(text_start)?;
                     lexer.consume_data(read)?;
                     text_start = lexer.offset;
@@ -33,18 +64,37 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, LexError> {
     Ok(lexer.tokens)
 }
 
+enum Mark {
+    Dictionary { ascii85: bool },
+    Array,
+}
+
 enum Read {
     Binary(usize),
     Ascii85,
 }
 
+fn word(token: &Token) -> (TokenKind, &[u8]) {
+    (token.kind, &token.value)
+}
+
+fn preceding(operands: &[Token]) -> impl Iterator<Item = &Token> {
+    operands.iter().rev().filter(|t| t.kind != TokenKind::Dsc)
+}
+
+fn ascii85_filter<'a>(previous: &mut impl Iterator<Item = &'a Token>) -> bool {
+    previous.next().map(word) == Some((TokenKind::Name, b"ASCII85Decode"))
+        && previous.next().map(word) == Some((TokenKind::Operator, b"currentfile"))
+}
+
 // Inspect only the immediate operands of a consumer. In particular, creating
 // a filter or mentioning currentfile in a literal does not start a read.
-fn inline_read(consumer: &[u8], operands: &[Token]) -> Result<Option<Read>, LexError> {
-    fn word(token: &Token) -> (TokenKind, &[u8]) {
-        (token.kind, &token.value)
-    }
-    let mut previous = operands.iter().rev().filter(|t| t.kind != TokenKind::Dsc);
+fn inline_read(
+    consumer: &[u8],
+    operands: &[Token],
+    from_dictionary: bool,
+) -> Result<Option<Read>, LexError> {
+    let mut previous = preceding(operands);
     let count = match consumer {
         b"readstring" => match previous.next().map(word) {
             Some((TokenKind::String, bytes)) => Some(Ok(bytes.len())),
@@ -57,17 +107,13 @@ fn inline_read(consumer: &[u8], operands: &[Token]) -> Result<Option<Read>, LexE
             }
             _ => return Ok(None),
         },
+        b"image" | b"imagemask" if from_dictionary => return Ok(Some(Read::Ascii85)),
         b"flushfile" | b"image" | b"imagemask" => None,
         _ => return Ok(None),
     };
     let filtered = match previous.next().map(word) {
         Some((TokenKind::Operator, b"currentfile")) => false,
-        Some((TokenKind::Operator, b"filter"))
-            if previous.next().map(word) == Some((TokenKind::Name, b"ASCII85Decode"))
-                && previous.next().map(word) == Some((TokenKind::Operator, b"currentfile")) =>
-        {
-            true
-        }
+        Some((TokenKind::Operator, b"filter")) if ascii85_filter(&mut previous) => true,
         _ => return Ok(None),
     };
     // Only enforce a literal length for a recognized currentfile read.

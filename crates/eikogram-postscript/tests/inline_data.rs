@@ -53,6 +53,44 @@ fn literal_read_buffers_use_their_decoded_lengths() {
 }
 
 #[test]
+fn literal_buffer_continuations_do_not_count_towards_the_read() {
+    for eol in ["\n", "\r\n", "\r"] {
+        let prefix = format!("currentfile (a\\{eol}b) readstring\n");
+        let mut source = prefix.into_bytes();
+        source.extend_from_slice(b"\xff(}stroke");
+        assert!(
+            matches!(
+                Document::parse_bytes(&source),
+                Err(ParseError::UnexpectedClose { column: 3, .. })
+            ),
+            "{eol:?}"
+        );
+    }
+    let empty = "currentfile (\\\n) readstring\n}";
+    assert!(matches!(
+        Document::parse(empty),
+        Err(ParseError::UnexpectedClose { .. })
+    ));
+}
+
+#[test]
+fn literal_buffer_newline_bytes_still_count_when_they_are_not_continuations() {
+    for (buffer, payload) in [
+        (r"(\n)", "}"),
+        (r"(\012)", "}"),
+        ("(\n)", "}"),
+        ("(\r\n)", "}"),
+        ("(\\\\\n)", "}}"),
+    ] {
+        let source = format!("currentfile {buffer} readstring\n{payload}stroke");
+        assert_eq!(
+            Document::parse(&source).unwrap().pages[0].ops.last(),
+            Some(&Op::Stroke)
+        );
+    }
+}
+
+#[test]
 fn repeated_reads_resume_at_the_next_byte_even_on_the_same_line() {
     let source =
         "currentfile 2 string readstring  }currentfile 1 string readstring\n{showpage\nfill";
@@ -77,6 +115,49 @@ fn ascii85_filter_reads_through_eod_without_tokenizing_encoded_characters() {
         let document = Document::parse(&source).unwrap();
         assert_eq!(document.pages, [Page::new(expected)]);
         assert!(tokenize(&source).is_err());
+    }
+}
+
+#[test]
+fn image_dictionary_data_sources_consume_ascii85_before_resuming_the_program() {
+    for operator in ["image", "imagemask"] {
+        let source = format!(
+            "<< /ImageType 1 /Width 1 /Height 1 /BitsPerComponent 1\n\
+             /DataSource currentfile /ASCII85Decode filter\n\
+             /Decode [0 1] /ImageMatrix [1 0 0 -1 0 1] >>\n\
+             %%Image comment\n{operator}\n(<%>)~>stroke showpage"
+        );
+        let document = Document::parse(&source).unwrap();
+        assert_eq!(
+            document.pages,
+            [Page::new(vec![
+                unsupported("currentfile"),
+                unsupported("filter"),
+                unsupported(operator),
+                Op::Stroke
+            ])]
+        );
+        assert!(matches!(
+            Document::parse(&format!("{source}}}")),
+            Err(ParseError::UnexpectedClose { .. })
+        ));
+    }
+}
+
+#[test]
+fn only_the_consumed_dictionary_can_supply_the_image_data_source() {
+    for prefix in [
+        "<< /Other currentfile /ASCII85Decode filter >> image",
+        "<< /Other << /DataSource currentfile /ASCII85Decode filter >> >> image",
+        "<< /Other [ /DataSource currentfile /ASCII85Decode filter ] >> image",
+        "<< /Other { /DataSource currentfile /ASCII85Decode filter } >> image",
+        "<< /DataSource currentfile /ASCII85Decode filter /DataSource (other) >> image",
+        "<< /DataSource currentfile /ASCII85Decode filter >> pop << >> image",
+        "<< /DataSource currentfile /ASCII85Decode filter >> pop",
+    ] {
+        let source = format!("{prefix}\nstroke showpage");
+        let document = Document::parse(&source).unwrap();
+        assert_eq!(document.pages[0].ops.last(), Some(&Op::Stroke), "{prefix}");
     }
 }
 
