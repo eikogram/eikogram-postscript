@@ -101,5 +101,5 @@ a workflow that cannot be run locally; it is not claimed as a local pass.
 
 | 1.0 crates.io publishing and per-platform artifacts
 | CI only
-| `.github/workflows/publish.yml`, `.github/workflows/release.yml`
+| `.github/workflows/release.yml`, `.github/workflows/artifacts.yml`
 |===
