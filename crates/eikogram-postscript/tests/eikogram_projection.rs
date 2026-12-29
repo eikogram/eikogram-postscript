@@ -64,6 +64,7 @@ fn fill_draw(points: &[(f64, f64)], color: Color) -> Draw {
             stroke: None,
             clip: None,
             stroke_from_fill: false,
+            opacity: 1.0,
         },
         arrangement: Arrangement::DeferredPath,
         body: DrawBody::Path(PathDraw {
@@ -144,6 +145,7 @@ fn a_stroked_polyline_carries_width_colour_and_line_state() {
         dash,
         cap,
         join,
+        ..
     }) = &draw.paint.stroke
     else {
         panic!("expected a solid stroke: {:?}", draw.paint.stroke);
@@ -187,6 +189,7 @@ fn gray_dash_and_miter_limit_project_into_the_stroke() {
         dash,
         cap,
         join,
+        ..
     }) = &draw.paint.stroke
     else {
         panic!("expected a solid stroke");
@@ -242,6 +245,7 @@ fn translate_scale_and_gstate_are_flattened() {
         dash,
         cap,
         join,
+        ..
     }) = &second.paint.stroke
     else {
         panic!("expected a solid stroke");
@@ -548,9 +552,11 @@ fn a_faithful_drawing_round_trips_through_postscript() {
                         dash: Some(Dash(vec![4.0, 2.0])),
                         cap: Some(LineCap::Round),
                         join: Some(LineJoin::Miter { limit: 4.0 }),
+                        opacity: 1.0,
                     }),
                     clip: None,
                     stroke_from_fill: false,
+                    opacity: 1.0,
                 },
                 arrangement: Arrangement::DeferredPath,
                 body: DrawBody::Path(PathDraw {
@@ -811,6 +817,7 @@ fn from_drawing_reports_what_postscript_cannot_express() {
                         style: FillStyle::Solid {
                             color: Color::black(),
                         },
+                        opacity: 1.0,
                     }),
                     stroke: Some(Stroke::Solid {
                         color: Color::white(),
@@ -818,9 +825,11 @@ fn from_drawing_reports_what_postscript_cannot_express() {
                         dash: None,
                         cap: Some(LineCap::Butt),
                         join: Some(LineJoin::Miter { limit: 10.0 }),
+                        opacity: 1.0,
                     }),
                     clip: None,
                     stroke_from_fill: false,
+                    opacity: 1.0,
                 },
                 arrangement: Arrangement::DeferredPath,
                 body: DrawBody::Path(PathDraw {
@@ -867,6 +876,73 @@ fn from_drawing_reports_what_postscript_cannot_express() {
     let error = Document::from_drawing(&drawing).expect_err("the lowering is lossy");
     assert!(loss_codes(&error).contains(&"image-unsupported"));
     assert!(drawing_to_postscript(&drawing).is_err());
+}
+
+#[test]
+fn a_gradient_fill_answers_gradient_fill_unsupported() {
+    let gradient = eikogram::Gradient::linear(
+        eikogram::GradientPoint::new(0.0, 0.0),
+        eikogram::GradientPoint::new(1.0, 0.0),
+        vec![
+            eikogram::GradientStop::opaque(0.0, Color::new(255, 0, 0)),
+            eikogram::GradientStop::opaque(1.0, Color::new(0, 0, 255)),
+        ],
+    );
+    let drawing = Drawing {
+        canvas: test_canvas(100.0, 100.0),
+        items: vec![Item::Draw(Draw {
+            paint: PathPaint {
+                fill: Some(Fill::gradient(gradient)),
+                ..PathPaint::default()
+            },
+            arrangement: Arrangement::DeferredPath,
+            body: DrawBody::Path(PathDraw {
+                geometry: polygon_path(&[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)]),
+                program: None,
+            }),
+            ..Draw::default()
+        })],
+    };
+    let lowered = drawing_to_document(&drawing).expect("lowering produces a partial document");
+    let codes = loss_codes(&lowered.loss);
+    assert!(codes.contains(&"gradient-fill-unsupported"), "{codes:?}");
+}
+
+#[test]
+fn paint_opacity_is_reported_as_unsupported() {
+    let drawing = Drawing {
+        canvas: test_canvas(100.0, 100.0),
+        items: vec![Item::Draw(Draw {
+            paint: PathPaint {
+                fill: Some(Fill::solid(Color::new(1, 2, 3)).with_opacity(0.5)),
+                stroke: Some(Stroke::Solid {
+                    color: Color::new(0, 0, 0),
+                    width: Width::Scaled(1.0),
+                    dash: None,
+                    cap: None,
+                    join: None,
+                    opacity: 0.25,
+                }),
+                clip: None,
+                stroke_from_fill: false,
+                opacity: 0.5,
+            },
+            arrangement: Arrangement::DeferredPath,
+            body: DrawBody::Path(PathDraw {
+                geometry: polygon_path(&[(0.0, 0.0), (10.0, 0.0), (10.0, 10.0)]),
+                program: None,
+            }),
+            ..Draw::default()
+        })],
+    };
+    let lowered = drawing_to_document(&drawing).expect("lowering produces a partial document");
+    let count = lowered
+        .loss
+        .entries()
+        .iter()
+        .filter(|entry| entry.code == "paint-opacity-unsupported")
+        .count();
+    assert_eq!(count, 3, "{}", lowered.loss);
 }
 
 #[test]
