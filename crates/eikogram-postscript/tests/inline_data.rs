@@ -142,6 +142,51 @@ fn unsupported_currentfile_expressions_fail_before_lexing_the_payload() {
 }
 
 #[test]
+fn procedure_image_sources_are_rejected_before_the_payload_is_scanned() {
+    for expression in [
+        "{ currentfile 3 string readhexstring pop } false 3 colorimage",
+        "1 1 8 [1 0 0 -1 0 1] { currentfile buf readstring pop } image",
+        "{ currentfile 1 string readstring pop } bind imagemask",
+        "{ currentfile buf readstring pop } { (g) } { (b) } true 3 colorimage",
+        "<< /DataSource { currentfile buf readhexstring pop } /Width 1 >> image",
+        "<< /DataSource [ { currentfile buf readstring pop } ] >> imagemask",
+    ] {
+        for payload in [b"stroke showpage".as_slice(), b"\xff)}"] {
+            let mut source = format!("%!PS\n{expression}\n").into_bytes();
+            source.extend_from_slice(payload);
+            assert_eq!(
+                Document::parse_bytes(&source),
+                Err(ParseError::UnsupportedInlineData {
+                    line: 2,
+                    column: expression.find("currentfile").unwrap() + 1,
+                }),
+                "{expression} {payload:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn only_the_procedure_used_as_an_image_source_triggers_rejection() {
+    for expression in [
+        "/reader { currentfile buf readstring pop } bind def (pixels) image",
+        "{ currentfile buf readstring pop } pop { (pixels) } false 3 colorimage",
+        "{ currentfile buf readstring pop } { (pixels) } image",
+        "<< /Other { currentfile buf readstring pop } /DataSource (pixels) >> image",
+        "<< /DataSource { currentfile buf readstring pop } >> pop (pixels) image",
+        "{ /currentfile (currentfile) % currentfile\n } imagemask",
+        "{ { currentfile buf readstring pop } false 3 colorimage } pop",
+    ] {
+        let document = Document::parse(&format!("{expression} stroke")).unwrap();
+        assert_eq!(
+            document.pages[0].ops.last(),
+            Some(&Op::Stroke),
+            "{expression}"
+        );
+    }
+}
+
+#[test]
 fn comments_literals_and_procedures_do_not_execute_reads() {
     let source = b"% currentfile 1 string readstring pop\n\
                    (currentfile) /currentfile \
