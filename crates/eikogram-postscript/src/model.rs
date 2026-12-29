@@ -19,8 +19,9 @@
 //! concepts. The projection lives in [`crate::eikogram`].
 
 use eikogram_postscript_core::dsc::Header;
+use eikogram_postscript_core::lexer::tokenize_program;
 use eikogram_postscript_core::serialize::emit_string;
-use eikogram_postscript_core::{tokenize, LexError, Token, TokenKind};
+use eikogram_postscript_core::{LexError, Token, TokenKind};
 
 /// A lexical error, malformed number, or unbalanced procedure brace.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -239,7 +240,22 @@ impl Document {
     /// does not parse, or procedure braces are unbalanced. Unsupported operators
     /// stay in the stream as [`Op::Unsupported`].
     pub fn parse(source: &str) -> Result<Self, ParseError> {
-        let tokens = tokenize(source)?;
+        Self::parse_bytes(source.as_bytes())
+    }
+
+    /// Parses a PostScript program with inline file data. Pass the original
+    /// bytes so that `currentfile N string readstring` reads exactly N bytes.
+    /// Buffers can also be named with `def` or reordered with `exch`.
+    /// `readline` consumes one line within the buffer capacity, and ASCII85
+    /// filter reads consume through `~>`. The file operators
+    /// remain unsupported ops and the payload is omitted from the page model.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same errors as [`Self::parse`], including a lexical error
+    /// for invalid UTF-8 outside binary data or an incomplete inline read.
+    pub fn parse_bytes(source: &[u8]) -> Result<Self, ParseError> {
+        let tokens = tokenize_program(source)?;
         let (header, _counts) = Header::from_tokens(&tokens);
         let pages = Parser::new(&tokens).run()?;
         Ok(Document { header, pages })

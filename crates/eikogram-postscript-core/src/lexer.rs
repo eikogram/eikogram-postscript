@@ -2,6 +2,9 @@
 
 use crate::token::{Token, TokenKind};
 
+mod program;
+pub use program::tokenize_program;
+
 /// Ruby's lexer message and its one-based (line, byte column) position.
 ///
 /// Fields may be added in a minor release; build one with [`LexError::new`].
@@ -28,14 +31,15 @@ impl LexError {
 /// Tokenize PostScript using Ruby's lexer rules, retaining numeric spellings
 /// and byte positions. String values may contain non-UTF-8 decoded bytes.
 pub fn tokenize(source: &str) -> Result<Vec<Token>, LexError> {
-    Lexer {
-        source: source.as_bytes(),
-        offset: 0,
-        line: 1,
-        column: 1,
-        tokens: Vec::new(),
-    }
-    .tokenize()
+    let mut lexer = Lexer::new(source.as_bytes());
+    while lexer.scan_next(StringSyntax::Ruby)?.is_some() {}
+    Ok(lexer.tokens)
+}
+
+#[derive(Clone, Copy)]
+enum StringSyntax {
+    Ruby,
+    PostScript,
 }
 
 struct Lexer<'a> {
@@ -46,15 +50,28 @@ struct Lexer<'a> {
     tokens: Vec<Token>,
 }
 
-impl Lexer<'_> {
-    fn tokenize(mut self) -> Result<Vec<Token>, LexError> {
+impl<'a> Lexer<'a> {
+    fn new(source: &'a [u8]) -> Self {
+        Self {
+            source,
+            offset: 0,
+            line: 1,
+            column: 1,
+            tokens: Vec::new(),
+        }
+    }
+
+    /// Stop before consuming the separator so file reads see the original bytes.
+    fn scan_next(&mut self, syntax: StringSyntax) -> Result<Option<&mut Token>, LexError> {
+        let count = self.tokens.len();
         while let Some(byte) = self.peek() {
             match byte {
                 byte if whitespace(byte) => {
                     self.advance();
+                    continue;
                 }
                 b'%' => self.scan_comment(),
-                b'(' => self.scan_string()?,
+                b'(' => self.scan_string(syntax)?,
                 b'<' if self.source.get(self.offset.saturating_add(1)) == Some(&b'<') => {
                     self.emit_delimiter(TokenKind::DictOpen, 2);
                 }
@@ -77,8 +94,11 @@ impl Lexer<'_> {
                 b'/' | b'\\' => self.scan_word(true),
                 _ => self.scan_word(false),
             }
+            if self.tokens.len() != count {
+                return Ok(self.tokens.last_mut());
+            }
         }
-        Ok(self.tokens)
+        Ok(None)
     }
 
     fn peek(&self) -> Option<u8> {
@@ -176,7 +196,7 @@ impl Lexer<'_> {
         }
     }
 
-    fn scan_string(&mut self) -> Result<(), LexError> {
+    fn scan_string(&mut self, syntax: StringSyntax) -> Result<(), LexError> {
         let position = self.position();
         self.advance();
         // Match Ruby's outer loop: a lone opening byte at EOF emits nothing.
@@ -185,12 +205,15 @@ impl Lexer<'_> {
         }
         let mut depth = 1_usize;
         let mut value = Vec::new();
-        while let Some(byte) = self.peek() {
-            self.advance();
+        while let Some(byte) = self.string_byte(syntax) {
             match byte {
                 b'\\' => {
-                    if let Some(escaped) = self.peek() {
-                        self.advance();
+                    if let Some(escaped) = self.string_byte(syntax) {
+                        // The Ruby tokenizer retains escaped line endings.
+                        // In a PostScript string a continuation adds no bytes.
+                        if matches!(syntax, StringSyntax::PostScript) && escaped == b'\n' {
+                            continue;
+                        }
                         value.push(self.decode_escape(escaped));
                     }
                 }
@@ -210,6 +233,20 @@ impl Lexer<'_> {
             }
         }
         Err(self.error("unterminated string literal", position))
+    }
+
+    // A physical CR, LF or CRLF represents one newline in a PostScript
+    // string. Resolve it before decoding escapes such as \n and \012.
+    fn string_byte(&mut self, syntax: StringSyntax) -> Option<u8> {
+        let byte = self.peek()?;
+        self.advance();
+        if matches!(syntax, StringSyntax::PostScript) && byte == b'\r' {
+            if self.peek() == Some(b'\n') {
+                self.advance();
+            }
+            return Some(b'\n');
+        }
+        Some(byte)
     }
 
     fn decode_escape(&mut self, escaped: u8) -> u8 {
