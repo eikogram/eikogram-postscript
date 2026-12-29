@@ -3,6 +3,9 @@
 
 use super::{whitespace, LexError, Lexer, StringSyntax, Token, TokenKind};
 
+mod procedures;
+use procedures::{Body, Operand, Procedures};
+
 type Position = (usize, usize);
 
 /// Failure to separate program text from an inline payload.
@@ -31,17 +34,19 @@ fn unsupported((line, column): Position) -> ProgramError {
 pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
     let mut lexer = Lexer::new(source);
     let mut text_start = 0;
-    let mut sources = ImageSources::default();
+    let mut procedures = Procedures::default();
     let mut marks: Vec<Frame> = Vec::new();
-    while let Some(token) = lexer.scan_next()? {
+    while lexer.scan_next()?.is_some() {
+        let Some(token) = lexer.tokens.last() else {
+            break;
+        };
         let position = token.position();
-        sources.observe(token)?;
         match (token.kind, token.value.as_slice(), marks.last_mut()) {
             (TokenKind::ProcOpen, _, parent) => {
-                let file = lexer.scan_procedure()?;
-                sources.push(file);
+                let body = procedures.scan_body(&mut lexer)?;
+                procedures.push_source(Some(body));
                 if let Some(parent) = parent {
-                    parent.composite(file);
+                    parent.composite(Some(body), &mut procedures, &lexer.tokens);
                 }
             }
             (TokenKind::Operator, b"currentfile", Some(dict)) if dict.slot == Slot::Source => {
@@ -59,6 +64,7 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
                 dict.slot = Slot::Key;
             }
             (TokenKind::Operator, b"currentfile", parent) => {
+                procedures.operands.clear();
                 let data = lexer.read_instruction(position)?;
                 lexer.consume_data(data, &mut text_start)?;
                 if let Some(parent) = parent {
@@ -67,6 +73,7 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
             }
             (TokenKind::DictOpen | TokenKind::ArrayOpen, _, _) => {
                 marks.push(Frame {
+                    below: std::mem::take(&mut procedures.operands),
                     slot: if token.kind == TokenKind::DictOpen {
                         Slot::Key
                     } else {
@@ -78,6 +85,7 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
             }
             (TokenKind::DictClose | TokenKind::ArrayClose, _, _) => {
                 let Some(closed) = marks.pop() else { continue };
+                procedures.operands = closed.below;
                 if let Some(at) = closed.inline {
                     if token.kind != TokenKind::DictClose
                         || !matches!(closed.slot, Slot::Key | Slot::AfterAscii85)
@@ -91,14 +99,23 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
                         return Err(unsupported(at));
                     }
                     lexer.consume_data(Data::Ascii85, &mut text_start)?;
+                    continue;
                 }
-                sources.push(closed.procedure);
+                procedures.push_source(closed.procedure);
                 if let Some(parent) = marks.last_mut() {
-                    parent.composite(closed.procedure);
+                    parent.composite(closed.procedure, &mut procedures, &lexer.tokens);
                 }
             }
-            (_, _, Some(dict)) => dict.observe(token)?,
-            _ => {}
+            (_, _, parent) => {
+                let loaded = procedures.observe(token, &lexer.tokens)?;
+                if let Some(parent) = parent {
+                    if loaded.is_some() && matches!(parent.slot, Slot::SourceName | Slot::Array) {
+                        parent.composite(loaded, &mut procedures, &lexer.tokens);
+                    } else {
+                        parent.observe(token)?;
+                    }
+                }
+            }
         }
     }
     if let Some(at) = marks.iter().find_map(|frame| frame.inline) {
@@ -111,9 +128,10 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
 // A nested composite occupies one value slot. Never infer a source from
 // /DataSource in a value slot, an array, or a computed dictionary.
 struct Frame {
+    below: Vec<Operand>,
     slot: Slot,
     inline: Option<Position>,
-    procedure: Option<Position>,
+    procedure: Option<Body>,
 }
 
 #[derive(PartialEq)]
@@ -121,15 +139,18 @@ enum Slot {
     Key,
     Value,
     Source,
+    SourceName,
     AfterAscii85,
     Array,
     Invalid,
 }
 
 impl Frame {
-    fn composite(&mut self, file: Option<Position>) {
-        if matches!(self.slot, Slot::Source | Slot::Array) {
-            self.procedure = self.procedure.or(file);
+    fn composite(&mut self, body: Option<Body>, procedures: &mut Procedures, tokens: &[Token]) {
+        if matches!(self.slot, Slot::Source | Slot::SourceName | Slot::Array)
+            && self.procedure.is_none()
+        {
+            self.procedure = body.filter(|body| procedures.reads_file(*body, tokens));
         }
         self.value();
     }
@@ -143,10 +164,9 @@ impl Frame {
     }
 
     fn observe(&mut self, token: &Token) -> Result<(), ProgramError> {
-        if self.slot == Slot::Array {
-            return Ok(());
-        }
         match (token.kind, token.value.as_slice()) {
+            _ if self.slot == Slot::Array => return Ok(()),
+            (TokenKind::Name, _) if self.slot == Slot::Source => self.slot = Slot::SourceName,
             (TokenKind::Name, name) if matches!(self.slot, Slot::Key | Slot::AfterAscii85) => {
                 self.slot = match name {
                     b"DataSource" if self.inline.is_none() => Slot::Source,
@@ -165,74 +185,6 @@ impl Frame {
     }
 }
 
-// Only an image consumer makes a procedure a source. For planar colorimage
-// we need only the most recent file procedure and how many sources follow it.
-#[derive(Clone, Copy, Default)]
-enum ImageSources {
-    #[default]
-    Idle,
-    File {
-        at: Position,
-        following: usize,
-    },
-    AwaitCount {
-        at: Position,
-        following: usize,
-    },
-    AwaitColorImage(Position),
-}
-
-impl ImageSources {
-    fn push(&mut self, file: Option<Position>) {
-        *self = match (file, *self) {
-            (Some(at), _) => Self::File { at, following: 0 },
-            (None, Self::File { at, following }) => Self::File {
-                at,
-                following: following.saturating_add(1),
-            },
-            _ => Self::Idle,
-        };
-    }
-
-    fn observe(&mut self, token: &Token) -> Result<(), ProgramError> {
-        use ImageSources::*;
-        *self = match (*self, token.kind, token.value.as_slice()) {
-            (
-                File { at, following: 0 },
-                TokenKind::Operator,
-                b"image" | b"imagemask" | b"colorimage",
-            )
-            | (AwaitColorImage(at), TokenKind::Operator, b"colorimage") => {
-                return Err(unsupported(at))
-            }
-            (File { at, following }, TokenKind::Operator, flag @ (b"true" | b"false"))
-                if flag == b"true" || following == 0 =>
-            {
-                AwaitCount { at, following }
-            }
-            (AwaitCount { at, following }, TokenKind::Number, count) => {
-                let components = std::str::from_utf8(count)
-                    .ok()
-                    .and_then(|s| s.parse::<usize>().ok());
-                if components.is_some_and(|n| n > following) {
-                    AwaitColorImage(at)
-                } else {
-                    Idle
-                }
-            }
-            // Binding or restricting access leaves the procedure on the stack.
-            (file @ File { .. }, TokenKind::Operator, b"bind" | b"readonly" | b"executeonly")
-            | (file @ File { .. }, TokenKind::ProcOpen, _) => file,
-            (File { .. }, TokenKind::String | TokenKind::HexString, _) => {
-                self.push(None);
-                return Ok(());
-            }
-            _ => Idle,
-        };
-        Ok(())
-    }
-}
-
 enum Data {
     Binary(usize),
     Hex(usize),
@@ -240,29 +192,6 @@ enum Data {
 }
 
 impl Lexer<'_> {
-    // Retain all tokens for the model's brace validation, without executing
-    // any reads. Only an executable currentfile can supply image bytes.
-    fn scan_procedure(&mut self) -> Result<Option<Position>, LexError> {
-        let mut depth = 1usize;
-        let mut file = None;
-        while let Some(token) = self.scan_next()? {
-            match (token.kind, token.value.as_slice()) {
-                (TokenKind::ProcOpen, _) => depth = depth.saturating_add(1),
-                (TokenKind::ProcClose, _) => {
-                    depth = depth.saturating_sub(1);
-                    if depth == 0 {
-                        break;
-                    }
-                }
-                (TokenKind::Operator, b"currentfile") => {
-                    file.get_or_insert(token.position());
-                }
-                _ => {}
-            }
-        }
-        Ok(file)
-    }
-
     fn word(&mut self, kind: TokenKind, at: Position) -> Result<&[u8], ProgramError> {
         match self.scan_next() {
             Ok(Some(t)) if t.kind == kind => Ok(&t.value),

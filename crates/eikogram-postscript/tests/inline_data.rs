@@ -171,6 +171,121 @@ fn procedure_image_sources_are_rejected_before_the_payload_is_scanned() {
 }
 
 #[test]
+fn indirect_read_through_a_named_image_procedure_is_rejected() {
+    let source = b"/picstr 3 string def /rd { currentfile picstr readhexstring pop } bind def\n\
+                   3 1 8 [3 0 0 1 0 0] { rd } image\nff00ff\nshowpage";
+    assert_eq!(
+        Document::parse_bytes(source),
+        Err(ParseError::UnsupportedInlineData {
+            line: 1,
+            column: 28
+        })
+    );
+}
+
+#[test]
+fn indirect_read_through_a_loaded_image_procedure_is_rejected() {
+    let source = b"/rd { currentfile picstr readhexstring pop } def\n\
+                   3 1 8 [3 0 0 1 0 0] /rd load image\nff00ff\nshowpage";
+    assert_eq!(
+        Document::parse_bytes(source),
+        Err(ParseError::UnsupportedInlineData { line: 1, column: 7 })
+    );
+}
+
+#[test]
+fn indirect_read_through_exec_is_rejected() {
+    let source = b"{ currentfile 3 string readstring pop } exec\nabcstroke";
+    assert_eq!(
+        Document::parse_bytes(source),
+        Err(ParseError::UnsupportedInlineData { line: 1, column: 3 })
+    );
+}
+
+#[test]
+fn indirect_read_through_repeat_is_rejected() {
+    for source in [
+        b"{ currentfile 1 string readstring pop pop } 2 repeat\nxy stroke".as_slice(),
+        b"2 { currentfile 1 string readstring pop pop } repeat\nxy stroke",
+    ] {
+        assert_eq!(
+            Document::parse_bytes(source),
+            Err(ParseError::UnsupportedInlineData {
+                line: 1,
+                column: if source.starts_with(b"2") { 5 } else { 3 },
+            })
+        );
+    }
+}
+
+#[test]
+fn indirect_read_through_cvx_exec_fails_before_lexing_the_payload() {
+    let source = b"{ currentfile 3 string readstring pop } cvx exec\n(x(stroke";
+    assert_eq!(
+        Document::parse_bytes(source),
+        Err(ParseError::UnsupportedInlineData { line: 1, column: 3 })
+    );
+}
+
+#[test]
+fn indirect_read_keeps_the_original_position_across_aliases_and_consumers() {
+    let definitions = "/rd {\n  currentfile buf readstring pop } bind def\n\
+                       /wrapper { rd } def /alias /wrapper load def\n";
+    for expression in [
+        "rd",
+        "wrapper",
+        "alias",
+        "/rd load exec",
+        "/rd cvx exec",
+        "{ /rd load exec } exec",
+        "/first { second } def /second { first rd } def first",
+        "/inner { (x) } def /outer { inner } def outer /inner /rd load def outer",
+        "{ alias } imagemask",
+        "/alias load false 3 colorimage",
+        "<< /DataSource /rd load >> image",
+        "2 /rd load repeat",
+    ] {
+        let mut source = format!("{definitions}{expression}\n").into_bytes();
+        source.extend_from_slice(b"\xff)}");
+        assert_eq!(
+            Document::parse_bytes(&source),
+            Err(ParseError::UnsupportedInlineData { line: 2, column: 3 }),
+            "{expression}"
+        );
+    }
+}
+
+#[test]
+fn indirect_read_resolves_wrapper_names_when_the_wrapper_runs() {
+    let source = b"/wrapper { rd } def\n/rd { currentfile buf readstring pop } def\n\
+                   /wrapper load image\n\xff";
+    assert_eq!(
+        Document::parse_bytes(source),
+        Err(ParseError::UnsupportedInlineData { line: 2, column: 7 })
+    );
+}
+
+#[test]
+fn unused_or_redefined_readers_do_not_taint_other_procedures() {
+    for expression in [
+        "/rd load pop",
+        "/rd load pop { (pixels) } image",
+        "/rd { (pixels) } def { rd } image",
+        "/wrapper { rd } def /rd { (pixels) } def wrapper",
+        "/first { second } def /second { first } def first",
+        "/rd (pixels) def rd image",
+        "{ /rd (rd) % rd\n } exec",
+        "{ rd } pop",
+        "2 { (pixels) } repeat",
+        "{ (pixels) } cvx exec",
+    ] {
+        let source = format!("/rd {{ currentfile buf readstring pop }} def\n{expression} stroke");
+        let doc = Document::parse(&source).unwrap();
+        assert_eq!(doc.pages[0].ops.last(), Some(&Op::Stroke), "{expression}");
+    }
+}
+
+#[test]
 fn only_the_procedure_used_as_an_image_source_triggers_rejection() {
     for expression in [
         "/reader { currentfile buf readstring pop } bind def (pixels) image",

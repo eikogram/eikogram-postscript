@@ -257,8 +257,9 @@ impl Document {
     ///   may follow the ASCII85 filter. Image data is not decoded.
     ///
     /// The file operators remain [`Op::Unsupported`]. Procedure bodies are
-    /// scanned without performing reads. A procedure that references
-    /// `currentfile` as an image source is unsupported.
+    /// scanned without performing reads. Defining or loading a procedure
+    /// does not consume data. Indirect reads through named calls, image
+    /// sources, `exec` or `repeat` are rejected at the original `currentfile`.
     ///
     /// # Errors
     ///
