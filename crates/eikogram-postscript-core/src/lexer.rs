@@ -2,19 +2,21 @@
 
 use crate::token::{Token, TokenKind};
 
+mod program;
+pub use program::{tokenize_program, ProgramError};
+
 /// Machine-readable classification of a lexer failure.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 #[non_exhaustive]
 pub enum LexErrorKind {
-    /// Malformed PostScript source.
+    /// Malformed PostScript source, or inline data that ended early.
     Syntax,
-    /// Reading the inline data would require evaluating the program.
+    /// The extent of an inline `currentfile` read cannot be determined
+    /// without evaluating the program.
     UnknownInlineLength,
-    /// The inline data ended early or contained an invalid hex digit.
-    InvalidInlineData,
 }
 
-/// A lexer failure and its one-based (line, byte column) position.
+/// Ruby's lexer message and its one-based (line, byte column) position.
 ///
 /// Fields may be added in a minor release; build one with [`LexError::new`].
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -23,7 +25,7 @@ pub enum LexErrorKind {
 pub struct LexError {
     /// The category of the failure.
     pub kind: LexErrorKind,
-    /// The diagnostic for this input.
+    /// The message Ruby's lexer raises for the same input.
     pub message: String,
     /// One-based `(line, byte column)` where the error was found.
     pub source_position: (usize, usize),
@@ -43,22 +45,33 @@ impl LexError {
 /// Tokenize PostScript using Ruby's lexer rules, retaining numeric spellings
 /// and byte positions. String values may contain non-UTF-8 decoded bytes.
 pub fn tokenize(source: &str) -> Result<Vec<Token>, LexError> {
-    tokenize_bytes(source.as_bytes())
+    let mut lexer = Lexer::new(source.as_bytes());
+    while lexer.scan_next()?.is_some() {}
+    Ok(lexer.tokens)
 }
 
 /// Tokenize byte-oriented PostScript, including non-UTF-8 inline data.
-/// Inline payloads are consumed without emitting tokens for their contents.
+/// Inline payloads are consumed without emitting tokens for their contents,
+/// as [`tokenize_program`] does. A `currentfile` use whose extent cannot be
+/// found lexically is a [`LexErrorKind::UnknownInlineLength`] error.
 pub fn tokenize_bytes(source: &[u8]) -> Result<Vec<Token>, LexError> {
-    Lexer {
-        source,
-        offset: 0,
-        line: 1,
-        column: 1,
-        tokens: Vec::new(),
-        procedure_depth: 0,
-        currentfile: None,
-    }
-    .tokenize()
+    tokenize_program(source).map_err(|error| match error {
+        ProgramError::Lex(error) => error,
+        ProgramError::UnsupportedInlineData(line, column) => {
+            let mut error = LexError::new(
+                "cannot determine inline currentfile data length",
+                (line, column),
+            );
+            error.kind = LexErrorKind::UnknownInlineLength;
+            error
+        }
+    })
+}
+
+#[derive(Clone, Copy, PartialEq)]
+enum StringSyntax {
+    Ruby,
+    ReadBuffer,
 }
 
 struct Lexer<'a> {
@@ -67,20 +80,38 @@ struct Lexer<'a> {
     line: usize,
     column: usize,
     tokens: Vec<Token>,
-    procedure_depth: usize,
-    /// First operand after an executable currentfile, if one is pending.
-    currentfile: Option<usize>,
 }
 
-impl Lexer<'_> {
-    fn tokenize(mut self) -> Result<Vec<Token>, LexError> {
+impl<'a> Lexer<'a> {
+    fn new(source: &'a [u8]) -> Self {
+        Self {
+            source,
+            offset: 0,
+            line: 1,
+            column: 1,
+            tokens: Vec::new(),
+        }
+    }
+
+    fn scan_next(&mut self) -> Result<Option<&Token>, LexError> {
+        self.scan_token(StringSyntax::Ruby)
+    }
+
+    // Stop at the end of each token, before its separator. Keep DSC comments
+    // in the stream for Header, but skip them when matching instructions.
+    fn scan_token(&mut self, syntax: StringSyntax) -> Result<Option<&Token>, LexError> {
         while let Some(byte) = self.peek() {
+            let count = self.tokens.len();
             match byte {
                 byte if whitespace(byte) => {
                     self.advance();
+                    continue;
                 }
-                b'%' => self.scan_comment(),
-                b'(' => self.scan_string()?,
+                b'%' => {
+                    self.scan_comment();
+                    continue;
+                }
+                b'(' => self.scan_string(syntax)?,
                 b'<' if self.source.get(self.offset.saturating_add(1)) == Some(&b'<') => {
                     self.emit_delimiter(TokenKind::DictOpen, 2);
                 }
@@ -98,19 +129,16 @@ impl Lexer<'_> {
                 }
                 b'[' => self.emit_delimiter(TokenKind::ArrayOpen, 1),
                 b']' => self.emit_delimiter(TokenKind::ArrayClose, 1),
-                b'{' => {
-                    self.procedure_depth = self.procedure_depth.saturating_add(1);
-                    self.emit_delimiter(TokenKind::ProcOpen, 1);
-                }
-                b'}' => {
-                    self.procedure_depth = self.procedure_depth.saturating_sub(1);
-                    self.emit_delimiter(TokenKind::ProcClose, 1);
-                }
-                b'/' | b'\\' => self.scan_word(true)?,
-                _ => self.scan_word(false)?,
+                b'{' => self.emit_delimiter(TokenKind::ProcOpen, 1),
+                b'}' => self.emit_delimiter(TokenKind::ProcClose, 1),
+                b'/' | b'\\' => self.scan_word(true),
+                _ => self.scan_word(false),
+            }
+            if self.tokens.len() != count {
+                return Ok(self.tokens.last());
             }
         }
-        Ok(self.tokens)
+        Ok(None)
     }
 
     fn peek(&self) -> Option<u8> {
@@ -163,7 +191,7 @@ impl Lexer<'_> {
         );
     }
 
-    fn scan_word(&mut self, literal: bool) -> Result<(), LexError> {
+    fn scan_word(&mut self, literal: bool) {
         let position = self.position();
         if literal {
             self.advance();
@@ -181,131 +209,6 @@ impl Lexer<'_> {
             TokenKind::Operator
         };
         self.emit(kind, value.to_vec(), position, literal);
-        // A procedure definition does not read from the input stream.
-        if kind == TokenKind::Operator && self.procedure_depth == 0 {
-            self.inline_data(value, position)?;
-        }
-        Ok(())
-    }
-
-    /// Only a consumer starts a read. In particular, constructing a filter
-    /// and storing it with def does not consume the following source.
-    fn inline_data(&mut self, operator: &[u8], position: (usize, usize)) -> Result<(), LexError> {
-        if operator == b"currentfile" {
-            self.currentfile = Some(self.tokens.len());
-            return Ok(());
-        }
-        let Some(start) = self.currentfile else {
-            return Ok(());
-        };
-        match operator {
-            b"pop" | b"def" | b"closefile" | b"showpage" => {
-                self.currentfile = None;
-                return Ok(());
-            }
-            b"readstring" | b"readhexstring" | b"image" | b"imagemask" | b"colorimage" => {}
-            _ => return Ok(()),
-        }
-        self.currentfile = None;
-        let mut args = self.tokens.get(start..).unwrap_or_default().iter();
-        args.next_back(); // Exclude the consumer itself.
-        let mut args = args
-            .filter(|t| t.kind != TokenKind::Dsc)
-            .map(|t| (t.kind, t.value.as_slice()));
-        // The first decoder frames the source bytes, even in a filter chain.
-        let length = match (args.next(), args.next(), args.next()) {
-            (
-                Some((TokenKind::Name, b"ASCII85Decode")),
-                Some((TokenKind::Operator, b"filter")),
-                _,
-            ) => return self.skip_encoded(b"~>"),
-            (
-                Some((TokenKind::Name, b"ASCIIHexDecode")),
-                Some((TokenKind::Operator, b"filter")),
-                _,
-            ) => return self.skip_encoded(b">"),
-            (Some((TokenKind::Number, n)), Some((TokenKind::Operator, b"string")), None) => {
-                std::str::from_utf8(n)
-                    .ok()
-                    .and_then(|s| s.parse::<usize>().ok())
-            }
-            (Some((TokenKind::String, s)), None, None) => Some(s.len()),
-            (Some((TokenKind::HexString, s)), None, None) => Some(s.len().div_ceil(2)),
-            _ => None,
-        };
-        match (operator, length) {
-            (b"readstring", Some(n)) => self.skip_bytes(n, false),
-            (b"readhexstring", Some(n)) => self.skip_bytes(n, true),
-            _ => Err(LexError {
-                kind: LexErrorKind::UnknownInlineLength,
-                message: format!(
-                    "cannot determine inline currentfile data length for {}",
-                    String::from_utf8_lossy(operator)
-                ),
-                source_position: position,
-            }),
-        }
-    }
-
-    fn skip_encoded(&mut self, terminator: &[u8]) -> Result<(), LexError> {
-        while self.peek().is_some() {
-            self.advance();
-            if self
-                .source
-                .get(..self.offset)
-                .is_some_and(|read| read.ends_with(terminator))
-            {
-                return Ok(());
-            }
-        }
-        Err(self.data_error(format!(
-            "unterminated inline data, expected '{}'",
-            String::from_utf8_lossy(terminator)
-        )))
-    }
-
-    fn skip_bytes(&mut self, length: usize, hex: bool) -> Result<(), LexError> {
-        // The scanner consumes one word separator (CRLF counts as one).
-        // Further whitespace is part of a binary string.
-        if let Some(separator) = self.peek().filter(|&byte| whitespace(byte)) {
-            self.advance();
-            if separator == b'\r' && self.peek() == Some(b'\n') {
-                self.advance();
-            }
-        }
-        for _ in 0..length {
-            if hex {
-                self.skip_hex_digit()?;
-                self.skip_hex_digit()?;
-            } else if self.peek().is_some() {
-                self.advance();
-            } else {
-                return Err(self.data_error("truncated inline readstring data"));
-            }
-        }
-        Ok(())
-    }
-
-    fn skip_hex_digit(&mut self) -> Result<(), LexError> {
-        while self.peek().is_some_and(whitespace) {
-            self.advance();
-        }
-        match self.peek() {
-            Some(byte) if byte.is_ascii_hexdigit() => {
-                self.advance();
-                Ok(())
-            }
-            Some(_) => Err(self.data_error("invalid hex digit in inline readhexstring data")),
-            None => Err(self.data_error("truncated inline readhexstring data")),
-        }
-    }
-
-    fn data_error(&self, message: impl Into<String>) -> LexError {
-        LexError {
-            kind: LexErrorKind::InvalidInlineData,
-            message: message.into(),
-            source_position: self.position(),
-        }
     }
 
     fn scan_comment(&mut self) {
@@ -330,7 +233,7 @@ impl Lexer<'_> {
         }
     }
 
-    fn scan_string(&mut self) -> Result<(), LexError> {
+    fn scan_string(&mut self, syntax: StringSyntax) -> Result<(), LexError> {
         let position = self.position();
         self.advance();
         // Match Ruby's outer loop: a lone opening byte at EOF emits nothing.
@@ -339,12 +242,13 @@ impl Lexer<'_> {
         }
         let mut depth = 1_usize;
         let mut value = Vec::new();
-        while let Some(byte) = self.peek() {
-            self.advance();
+        while let Some(byte) = self.string_byte(syntax) {
             match byte {
                 b'\\' => {
-                    if let Some(escaped) = self.peek() {
-                        self.advance();
+                    if let Some(escaped) = self.string_byte(syntax) {
+                        if syntax == StringSyntax::ReadBuffer && escaped == b'\n' {
+                            continue;
+                        }
                         value.push(self.decode_escape(escaped));
                     }
                 }
@@ -364,6 +268,20 @@ impl Lexer<'_> {
             }
         }
         Err(self.error("unterminated string literal", position))
+    }
+
+    // For a read buffer, a physical CR, LF or CRLF counts as one byte,
+    // or none after a backslash. Preserve Ruby's spelling everywhere else.
+    fn string_byte(&mut self, syntax: StringSyntax) -> Option<u8> {
+        let byte = self.peek()?;
+        self.advance();
+        if syntax == StringSyntax::ReadBuffer && byte == b'\r' {
+            if self.peek() == Some(b'\n') {
+                self.advance();
+            }
+            return Some(b'\n');
+        }
+        Some(byte)
     }
 
     fn decode_escape(&mut self, escaped: u8) -> u8 {
@@ -496,82 +414,16 @@ mod tests {
     }
 
     #[test]
-    fn binary_reads_count_bytes_including_leading_whitespace_and_line_breaks() {
-        let tokens = tokenize_bytes(b"currentfile 6 string readstring\r\n \xff\n}\0>}").unwrap();
-        assert_eq!(tokens.len(), 5);
-        assert_eq!(tokens[4], token(ProcClose, b"}", 3, 4));
-        let tokens = tokenize("currentfile (ab) readstring %}showpage").unwrap();
-        assert_eq!(tokens[3].value, b"showpage");
-    }
-
-    #[test]
-    fn hex_reads_count_pairs_across_whitespace_and_leave_the_next_token() {
-        let tokens = tokenize("currentfile 2 string readhexstring\n7D 7\nbshowpage").unwrap();
-        assert_eq!(tokens.len(), 5);
-        assert_eq!(tokens[4], token(Operator, b"showpage", 3, 2));
-        let tokens = tokenize("currentfile <0> readhexstring 7D}").unwrap();
-        assert_eq!(tokens[3].kind, ProcClose);
-    }
-
-    #[test]
-    fn filters_consume_through_their_own_end_marker() {
-        let tokens = tokenize(
-            "currentfile /ASCII85Decode filter /FlateDecode filter image\n%>()!\n!!!!!~>}",
-        )
-        .unwrap();
-        assert_eq!(tokens.len(), 7);
-        assert_eq!(tokens[6], token(ProcClose, b"}", 3, 8));
-        let tokens = tokenize("currentfile /ASCIIHexDecode filter image\n7d>showpage").unwrap();
-        assert_eq!(tokens[4], token(Operator, b"showpage", 2, 4));
-    }
-
-    #[test]
-    fn names_comments_and_unexecuted_procedures_do_not_start_reads() {
-        for source in [
-            "/currentfile 1 string readstring\n}",
-            "% currentfile\n1 string readstring\n}",
-            "(currentfile) 1 string readstring\n}",
-            "/p { currentfile 1 string readstring } def\n}",
-            "/f currentfile /ASCII85Decode filter def\n}",
-        ] {
-            assert_eq!(
-                tokenize(source).unwrap().last().unwrap().kind,
-                ProcClose,
-                "{source}"
-            );
-        }
-    }
-
-    #[test]
-    fn unknown_lengths_are_never_inferred_from_nearby_numbers_or_bindings() {
-        for source in [
-            "/buf 3 string def currentfile buf readstring\n}}}",
-            "currentfile 1 2 add string readhexstring\n7d",
-            "currentfile -1 string readstring",
-            "currentfile 1.5 string readstring",
-            "currentfile 999999999999999999999999 string readstring",
-            "currentfile /FlateDecode filter image\n}",
-        ] {
-            assert_eq!(
-                tokenize(source).unwrap_err().kind,
-                LexErrorKind::UnknownInlineLength,
-                "{source}"
-            );
-        }
-    }
-
-    #[test]
-    fn truncated_and_invalid_data_fail_at_the_offending_byte_or_eof() {
-        for source in [
-            "currentfile 2 string readstring\n}",
-            "currentfile 1 string readhexstring\n7",
-            "currentfile 1 string readhexstring\n7g",
-            "currentfile /ASCII85Decode filter image\n!",
-        ] {
-            let error = tokenize(source).unwrap_err();
-            assert_eq!(error.kind, LexErrorKind::InvalidInlineData);
-            assert_eq!(error.source_position, (2, 2), "{source}");
-        }
+    fn tokenize_bytes_skips_binary_payloads_and_classifies_failures() {
+        let tokens =
+            tokenize_bytes(b"currentfile 6 string readstring pop\r\n \xff\n}\0>}").unwrap();
+        assert_eq!(tokens.len(), 6);
+        assert_eq!(tokens[5], token(ProcClose, b"}", 3, 4));
+        let unknown = tokenize_bytes(b"currentfile size string readstring pop").unwrap_err();
+        assert_eq!(unknown.kind, LexErrorKind::UnknownInlineLength);
+        assert_eq!(unknown.source_position, (1, 1));
+        let truncated = tokenize_bytes(b"currentfile 9 string readstring pop\nab").unwrap_err();
+        assert_eq!(truncated.kind, LexErrorKind::Syntax);
     }
 
     #[test]

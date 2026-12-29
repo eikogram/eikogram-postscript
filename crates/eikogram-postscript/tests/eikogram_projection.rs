@@ -412,6 +412,83 @@ fn malformed_operands_and_state_underflow_are_reported() {
 }
 
 #[test]
+fn array_and_dictionary_operators_can_use_marks_across_procedure_boundaries() {
+    for prefix in [
+        "/endarr { ] } def",
+        "/begarr { [ } def",
+        "/enddict { >> } def",
+        "/begdict { << } def",
+        "mark 1 2 ] pop",
+        "mark /a 1 >> pop",
+        "[ { ] } ] pop",
+    ] {
+        assert_projects_stroke(prefix);
+    }
+}
+
+#[test]
+fn missing_marks_are_operand_errors_during_projection() {
+    for source in ["]", ">>"] {
+        let projected = postscript_to_drawing(source).expect("operator names parse");
+        assert!(loss_codes(&projected.loss).contains(&"operator-malformed"));
+    }
+}
+
+#[test]
+fn pdfmark_consumes_an_open_mark_without_swallowing_the_drawing() {
+    for prolog in [
+        "",
+        "/pdfmark where {pop} {userdict /pdfmark /cleartomark load put} ifelse\n",
+    ] {
+        assert_projects_stroke(&format!("%!PS\n{prolog}[ /Title (Doc) /DOCINFO pdfmark"));
+    }
+}
+
+fn assert_projects_stroke(prefix: &str) {
+    let source = format!("{prefix}\nnewpath 0 0 moveto 10 10 lineto stroke showpage");
+    let document = Document::parse(&source).expect("valid PostScript");
+    assert_eq!(document.pages.len(), 1, "{source:?}");
+    let projected = postscript_to_drawing(&source).expect("the page projects");
+    assert_eq!(projected.drawing.items.len(), 1, "{source:?}");
+    assert!(draw_of(&projected.drawing, 0).paint.stroke.is_some());
+}
+
+#[test]
+fn unbalanced_procedure_braces_report_only_a_parse_loss() {
+    for source in [
+        "%!PS\n}",
+        "%!PS\n/draw { showpage",
+        "[ } ]",
+        "<< } >>",
+        "[1 { ]",
+        "<< /x { 1 >>",
+        "showpage { [ } ] }",
+    ] {
+        let error = postscript_to_drawing(source).expect_err("unbalanced braces");
+        assert_eq!(loss_codes(&error), ["parse"], "{source:?}");
+    }
+}
+
+#[test]
+fn balanced_pageless_programs_still_report_no_pages() {
+    for source in [
+        "",
+        "%!PS\n% } ] >>\n",
+        "{ << /x [1 { showpage } (]) ] >> }",
+        "{ ] } { [ } { >> } { << }",
+        "mark 1 2 ] mark /a 1 >>",
+        "<< /x true /y [false null] >>",
+        "[1",
+        "<< /x 1",
+    ] {
+        let document = Document::parse(source).expect("balanced program");
+        assert!(document.pages.is_empty());
+        let error = postscript_to_drawing(source).expect_err("no pages");
+        assert_eq!(loss_codes(&error), ["no-pages"], "{source:?}");
+    }
+}
+
+#[test]
 fn page_level_losses_are_reported() {
     // No bounding box: the default Letter page is used and reported.
     let no_bbox = postscript_to_drawing("newpath 0 0 moveto 10 10 lineto stroke\n")
