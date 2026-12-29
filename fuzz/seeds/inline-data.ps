@@ -1,0 +1,7 @@
+currentfile 3 string readstring pop
+}(%currentfile (ab) readhexstring pop
+ff 00
+<< /DataSource currentfile /ASCII85Decode filter >> image
+z~>
+<< /DataSource currentfile /ASCII85Decode filter /FlateDecode filter >> imagemask
+(<%>)~>stroke showpage
