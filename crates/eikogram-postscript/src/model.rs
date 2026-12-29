@@ -22,7 +22,7 @@ use eikogram_postscript_core::dsc::Header;
 use eikogram_postscript_core::serialize::emit_string;
 use eikogram_postscript_core::{tokenize, LexError, Token, TokenKind};
 
-/// A lexical error, malformed number, or unbalanced composite delimiter.
+/// A lexical error, malformed number, or unbalanced procedure brace.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ParseError {
     /// The lexer rejected the source.
@@ -35,30 +35,20 @@ pub enum ParseError {
         line: usize,
         column: usize,
     },
-    /// A closing delimiter has no matching opener at the current depth.
+    /// A closing brace has no matching procedure opener.
     #[error("unexpected closing delimiter {value:?} at line {line}, column {column}")]
     UnexpectedClose {
         value: String,
         line: usize,
         column: usize,
     },
-    /// The source ended before the innermost composite was closed.
+    /// The source ended before the innermost procedure was closed.
     #[error("unterminated composite starting with {value:?} at line {line}, column {column}")]
     Unterminated {
         value: String,
         line: usize,
         column: usize,
     },
-}
-
-impl ParseError {
-    fn unexpected_close(token: &Token) -> Self {
-        Self::UnexpectedClose {
-            value: String::from_utf8_lossy(&token.value).into_owned(),
-            line: token.line,
-            column: token.column,
-        }
-    }
 }
 
 /// A parsed PostScript document: the DSC header and its ordered pages.
@@ -227,7 +217,8 @@ enum Operand {
     Name(String),
     /// Bytes of a string or hex-string literal.
     Text(Vec<u8>),
-    Array(Vec<Operand>),
+    /// Only numeric arrays are used by setdash and concat.
+    Array(Vec<f64>),
     /// The result of `findfont`.
     Font(String),
     /// The result of `scalefont`.
@@ -245,7 +236,7 @@ impl Document {
     /// # Errors
     ///
     /// Returns [`ParseError`] when the lexer rejects the source, a number
-    /// does not parse, or delimiters are unbalanced. Unsupported operators
+    /// does not parse, or procedure braces are unbalanced. Unsupported operators
     /// stay in the stream as [`Op::Unsupported`].
     pub fn parse(source: &str) -> Result<Self, ParseError> {
         let tokens = tokenize(source)?;
@@ -368,7 +359,8 @@ pub fn page_header(width: f64, height: f64) -> Header {
 
 struct Parser<'a> {
     tokens: &'a [Token],
-    index: usize,
+    /// Each mark saves the operands below it, leaving a fresh stack above it.
+    marks: Vec<Vec<Operand>>,
     stack: Vec<Operand>,
     ops: Vec<Op>,
     pages: Vec<Page>,
@@ -378,7 +370,7 @@ impl<'a> Parser<'a> {
     fn new(tokens: &'a [Token]) -> Self {
         Parser {
             tokens,
-            index: 0,
+            marks: Vec::new(),
             stack: Vec::new(),
             ops: Vec::new(),
             pages: Vec::new(),
@@ -386,50 +378,44 @@ impl<'a> Parser<'a> {
     }
 
     fn run(mut self) -> Result<Vec<Page>, ParseError> {
-        while self.index < self.tokens.len() {
-            let Some(token) = self.tokens.get(self.index) else {
-                break;
-            };
+        let mut procedures = Vec::new();
+        for token in self.tokens {
             match token.kind {
-                TokenKind::Dsc => {
-                    self.index += 1;
+                TokenKind::ProcOpen => procedures.push(token),
+                TokenKind::ProcClose => {
+                    if procedures.pop().is_none() {
+                        return Err(ParseError::UnexpectedClose {
+                            value: "}".to_string(),
+                            line: token.line,
+                            column: token.column,
+                        });
+                    }
+                    if procedures.is_empty() {
+                        self.stack.push(Operand::Other);
+                    }
                 }
-                TokenKind::Number => {
-                    let value = parse_number(token)?;
-                    self.stack.push(Operand::Number(value));
-                    self.index += 1;
-                }
-                TokenKind::Name => {
-                    self.stack.push(Operand::Name(
-                        String::from_utf8_lossy(&token.value).into_owned(),
-                    ));
-                    self.index += 1;
-                }
-                TokenKind::String => {
-                    self.stack.push(Operand::Text(token.value.clone()));
-                    self.index += 1;
-                }
-                TokenKind::HexString => {
-                    self.stack.push(Operand::Text(decode_hex(&token.value)));
-                    self.index += 1;
-                }
-                TokenKind::ArrayOpen | TokenKind::ProcOpen | TokenKind::DictOpen => {
-                    self.index += 1;
-                    let operand = self.parse_composite(token)?;
-                    self.stack.push(operand);
-                }
-                TokenKind::ArrayClose | TokenKind::ProcClose | TokenKind::DictClose => {
-                    return Err(ParseError::unexpected_close(token));
-                }
-                TokenKind::Operator => {
-                    let keyword = String::from_utf8_lossy(&token.value).into_owned();
-                    self.index += 1;
-                    self.operator(&keyword);
-                }
-                _ => {
-                    self.index += 1;
-                }
+                // Procedure bodies are data. Only braces affect their extent.
+                _ if !procedures.is_empty() => {}
+                TokenKind::Number => self.stack.push(Operand::Number(parse_number(token)?)),
+                TokenKind::Name => self.stack.push(Operand::Name(
+                    String::from_utf8_lossy(&token.value).into_owned(),
+                )),
+                TokenKind::String => self.stack.push(Operand::Text(token.value.clone())),
+                TokenKind::HexString => self.stack.push(Operand::Text(decode_hex(&token.value))),
+                TokenKind::ArrayOpen
+                | TokenKind::ArrayClose
+                | TokenKind::DictOpen
+                | TokenKind::DictClose
+                | TokenKind::Operator => self.operator(&String::from_utf8_lossy(&token.value)),
+                _ => {}
             }
+        }
+        if let Some(open) = procedures.last() {
+            return Err(ParseError::Unterminated {
+                value: "{".to_string(),
+                line: open.line,
+                column: open.column,
+            });
         }
         if !self.ops.is_empty() {
             self.finish_page();
@@ -442,55 +428,29 @@ impl<'a> Parser<'a> {
         self.pages.push(Page { ops });
     }
 
-    /// Check nesting even in opaque bodies. Only the direct elements of a
-    /// top-level array are needed for operators such as setdash and concat.
-    fn parse_composite(&mut self, mut open: &'a Token) -> Result<Operand, ParseError> {
-        let is_array = open.kind == TokenKind::ArrayOpen;
-        let mut parents = Vec::new();
-        let mut elements = Vec::new();
-        while let Some(token) = self.tokens.get(self.index) {
-            self.index += 1;
-            match token.kind {
-                TokenKind::ArrayOpen | TokenKind::ProcOpen | TokenKind::DictOpen => {
-                    if is_array && parents.is_empty() {
-                        elements.push(Operand::Other);
-                    }
-                    parents.push(open);
-                    open = token;
-                }
-                TokenKind::ArrayClose | TokenKind::ProcClose | TokenKind::DictClose => {
-                    if !matches!(
-                        (open.kind, token.kind),
-                        (TokenKind::ArrayOpen, TokenKind::ArrayClose)
-                            | (TokenKind::ProcOpen, TokenKind::ProcClose)
-                            | (TokenKind::DictOpen, TokenKind::DictClose)
-                    ) {
-                        return Err(ParseError::unexpected_close(token));
-                    }
-                    let Some(parent) = parents.pop() else {
-                        return Ok(if is_array {
-                            Operand::Array(elements)
-                        } else {
-                            Operand::Other
-                        });
-                    };
-                    open = parent;
-                }
-                _ if !is_array || !parents.is_empty() => {}
-                TokenKind::Number => elements.push(Operand::Number(parse_number(token)?)),
-                TokenKind::Name => elements.push(Operand::Name(
-                    String::from_utf8_lossy(&token.value).into_owned(),
-                )),
-                TokenKind::String => elements.push(Operand::Text(token.value.clone())),
-                TokenKind::HexString => elements.push(Operand::Text(decode_hex(&token.value))),
-                _ => elements.push(Operand::Other),
-            }
-        }
-        Err(ParseError::Unterminated {
-            value: String::from_utf8_lossy(&open.value).into_owned(),
-            line: open.line,
-            column: open.column,
-        })
+    fn pop_mark(&mut self) -> Option<Vec<Operand>> {
+        let below = self.marks.pop()?;
+        Some(std::mem::replace(&mut self.stack, below))
+    }
+
+    fn close_mark(&mut self, keyword: &str) {
+        let Some(elements) = self.pop_mark() else {
+            self.malformed(keyword);
+            return;
+        };
+        let operand = if keyword == "]" {
+            elements
+                .into_iter()
+                .map(|element| match element {
+                    Operand::Number(value) => Some(value),
+                    _ => None,
+                })
+                .collect::<Option<Vec<_>>>()
+                .map_or(Operand::Other, Operand::Array)
+        } else {
+            Operand::Other
+        };
+        self.stack.push(operand);
     }
 
     fn malformed(&mut self, keyword: &str) {
@@ -565,39 +525,30 @@ impl<'a> Parser<'a> {
         }
     }
 
-    fn pop_dash_array(&mut self) -> Option<Vec<f64>> {
-        let Operand::Array(elements) = self.stack.pop()? else {
-            return None;
-        };
-        let mut values = Vec::with_capacity(elements.len());
-        for element in elements {
-            let Operand::Number(value) = element else {
-                return None;
-            };
-            values.push(value);
+    fn pop_numeric_array(&mut self) -> Option<Vec<f64>> {
+        match self.stack.pop()? {
+            Operand::Array(values) => Some(values),
+            _ => None,
         }
-        Some(values)
-    }
-
-    fn pop_matrix(&mut self) -> Option<[f64; 6]> {
-        let Operand::Array(elements) = self.stack.pop()? else {
-            return None;
-        };
-        if elements.len() != 6 {
-            return None;
-        }
-        let mut values = [0.0; 6];
-        for (slot, element) in values.iter_mut().zip(elements.iter()) {
-            let Operand::Number(value) = element else {
-                return None;
-            };
-            *slot = *value;
-        }
-        Some(values)
     }
 
     fn operator(&mut self, keyword: &str) {
         match keyword {
+            // These operators share a mark. They need not occur in pairs or
+            // even in the same procedure.
+            "[" | "<<" | "mark" => self.marks.push(std::mem::take(&mut self.stack)),
+            "]" | ">>" => self.close_mark(keyword),
+            "cleartomark" | "pdfmark" => {
+                if self.pop_mark().is_none() {
+                    self.malformed(keyword);
+                } else if keyword == "pdfmark" {
+                    self.ops.push(Op::Unsupported {
+                        keyword: keyword.to_string(),
+                    });
+                }
+            }
+            "true" | "false" | "null" if !self.marks.is_empty() => self.stack.push(Operand::Other),
+
             // Path construction.
             "newpath" => self.ops.push(Op::Newpath),
             "closepath" => self.ops.push(Op::Closepath),
@@ -713,7 +664,7 @@ impl<'a> Parser<'a> {
                     self.malformed(keyword);
                     return;
                 };
-                match self.pop_dash_array() {
+                match self.pop_numeric_array() {
                     Some(pattern) => self.ops.push(Op::Setdash { pattern, offset }),
                     None => self.malformed(keyword),
                 }
@@ -723,7 +674,10 @@ impl<'a> Parser<'a> {
             "translate" => self.binary("translate", |tx, ty| Op::Translate { tx, ty }),
             "scale" => self.binary("scale", |sx, sy| Op::Scale { sx, sy }),
             "rotate" => self.unary("rotate", |angle| Op::Rotate { angle }),
-            "concat" => match self.pop_matrix() {
+            "concat" => match self
+                .pop_numeric_array()
+                .and_then(|values| values.try_into().ok())
+            {
                 Some(matrix) => self.ops.push(Op::Concat { matrix }),
                 None => self.malformed(keyword),
             },
@@ -1024,13 +978,13 @@ mod tests {
     use super::*;
 
     #[test]
-    fn unexpected_closers_point_to_the_offending_token() {
-        for (prefix, close) in [("", "}"), ("{ [", "}"), ("[ <<", "]"), ("<< {", ">>")] {
-            let source = format!("{prefix}\n  {close}");
+    fn unexpected_braces_point_to_the_offending_token_even_after_marks() {
+        for prefix in ["", "{ [ }", "[ <<", "<< { >> }"] {
+            let source = format!("{prefix}\n  }}");
             assert_eq!(
                 Document::parse(&source),
                 Err(ParseError::UnexpectedClose {
-                    value: close.to_string(),
+                    value: "}".to_string(),
                     line: 2,
                     column: 3,
                 }),
@@ -1040,19 +994,39 @@ mod tests {
     }
 
     #[test]
-    fn unterminated_composites_point_to_the_innermost_unclosed_token() {
-        for open in ["{", "[", "<<"] {
-            let source = format!("{{\n  {open} {{ showpage }}");
+    fn unterminated_procedures_point_to_the_innermost_unclosed_brace() {
+        for prefix in ["{", "[", "<<"] {
+            let source = format!("{prefix}\n  {{ {{ showpage }}");
             assert_eq!(
                 Document::parse(&source),
                 Err(ParseError::Unterminated {
-                    value: open.to_string(),
+                    value: "{".to_string(),
                     line: 2,
                     column: 3,
                 }),
                 "{source:?}"
             );
         }
+    }
+
+    #[test]
+    fn mark_consumers_restore_the_operands_below_the_mark() {
+        let document = Document::parse(
+            "mark 3 [ /Title (Doc) /DOCINFO pdfmark << /x 1 cleartomark 2 ] 0 setdash showpage",
+        )
+        .expect("marks can be consumed by different operators");
+        assert_eq!(
+            document.pages[0].ops,
+            [
+                Op::Unsupported {
+                    keyword: "pdfmark".to_string(),
+                },
+                Op::Setdash {
+                    pattern: vec![3.0, 2.0],
+                    offset: 0.0,
+                },
+            ]
+        );
     }
 
     #[test]
