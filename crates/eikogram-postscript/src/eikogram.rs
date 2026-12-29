@@ -131,8 +131,17 @@ pub struct LoweredDocument {
 /// Returns a [`LossReport`] when the source does not parse or the
 /// document has no page.
 pub fn postscript_to_drawing(source: &str) -> Result<ProjectedDrawing, LossReport> {
-    let document =
-        Document::parse(source).map_err(|error| LossReport::loss("parse", error.to_string()))?;
+    postscript_bytes_to_drawing(source.as_bytes())
+}
+
+/// Projects PostScript bytes, including inline binary data, into a drawing.
+///
+/// # Errors
+///
+/// Returns a [`LossReport`] if [`Document::parse_bytes`] fails or there is no page.
+pub fn postscript_bytes_to_drawing(source: &[u8]) -> Result<ProjectedDrawing, LossReport> {
+    let document = Document::parse_bytes(source)
+        .map_err(|error| LossReport::loss("parse", error.to_string()))?;
     document_to_drawing(&document)
 }
 

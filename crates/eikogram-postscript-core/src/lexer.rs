@@ -2,6 +2,9 @@
 
 use crate::token::{Token, TokenKind};
 
+mod program;
+pub use program::tokenize_program;
+
 /// Ruby's lexer message and its one-based (line, byte column) position.
 ///
 /// Fields may be added in a minor release; build one with [`LexError::new`].
@@ -28,14 +31,9 @@ impl LexError {
 /// Tokenize PostScript using Ruby's lexer rules, retaining numeric spellings
 /// and byte positions. String values may contain non-UTF-8 decoded bytes.
 pub fn tokenize(source: &str) -> Result<Vec<Token>, LexError> {
-    Lexer {
-        source: source.as_bytes(),
-        offset: 0,
-        line: 1,
-        column: 1,
-        tokens: Vec::new(),
-    }
-    .tokenize()
+    let mut lexer = Lexer::new(source.as_bytes());
+    while lexer.scan_next()?.is_some() {}
+    Ok(lexer.tokens)
 }
 
 struct Lexer<'a> {
@@ -46,12 +44,26 @@ struct Lexer<'a> {
     tokens: Vec<Token>,
 }
 
-impl Lexer<'_> {
-    fn tokenize(mut self) -> Result<Vec<Token>, LexError> {
+impl<'a> Lexer<'a> {
+    fn new(source: &'a [u8]) -> Self {
+        Self {
+            source,
+            offset: 0,
+            line: 1,
+            column: 1,
+            tokens: Vec::new(),
+        }
+    }
+
+    /// Stop before consuming the separator. Return the new token and the
+    /// tokens preceding it so file reads can inspect their operands.
+    fn scan_next(&mut self) -> Result<Option<(&Token, &[Token])>, LexError> {
+        let count = self.tokens.len();
         while let Some(byte) = self.peek() {
             match byte {
                 byte if whitespace(byte) => {
                     self.advance();
+                    continue;
                 }
                 b'%' => self.scan_comment(),
                 b'(' => self.scan_string()?,
@@ -77,8 +89,11 @@ impl Lexer<'_> {
                 b'/' | b'\\' => self.scan_word(true),
                 _ => self.scan_word(false),
             }
+            if self.tokens.len() != count {
+                return Ok(self.tokens.split_last());
+            }
         }
-        Ok(self.tokens)
+        Ok(None)
     }
 
     fn peek(&self) -> Option<u8> {

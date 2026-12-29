@@ -14,7 +14,8 @@ pub use eikogram_postscript_core::*;
 
 pub use crate::eikogram::{
     document_to_drawing, document_to_postscript, drawing_to_document, drawing_to_postscript,
-    page_to_drawing, postscript_to_drawing, LoweredDocument, ProjectedDrawing,
+    page_to_drawing, postscript_bytes_to_drawing, postscript_to_drawing, LoweredDocument,
+    ProjectedDrawing,
 };
 pub use crate::model::{Document, Op, Page, ParseError};
 
