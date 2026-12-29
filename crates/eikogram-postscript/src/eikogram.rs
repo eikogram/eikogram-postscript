@@ -40,7 +40,7 @@
 //!
 //! | code | meaning |
 //! |---|---|
-//! | `parse` | the source failed to tokenize |
+//! | `parse` | the source failed to tokenize or parse |
 //! | `no-pages` | the document has no page to project |
 //! | `page-multiple` | the document has more than one page; only the first is projected |
 //! | `page-bbox-defaulted` | no bounding box; the default Letter page size is used |
@@ -128,7 +128,7 @@ pub struct LoweredDocument {
 ///
 /// # Errors
 ///
-/// Returns a [`LossReport`] when the source does not tokenize or the
+/// Returns a [`LossReport`] when the source does not parse or the
 /// document has no page.
 pub fn postscript_to_drawing(source: &str) -> Result<ProjectedDrawing, LossReport> {
     let document =

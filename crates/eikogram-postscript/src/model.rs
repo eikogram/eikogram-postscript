@@ -22,7 +22,7 @@ use eikogram_postscript_core::dsc::Header;
 use eikogram_postscript_core::serialize::emit_string;
 use eikogram_postscript_core::{tokenize, LexError, Token, TokenKind};
 
-/// A parse failure: a lexical error or a number token that does not parse.
+/// A lexical error, malformed number, or unbalanced composite delimiter.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ParseError {
     /// The lexer rejected the source.
@@ -35,6 +35,30 @@ pub enum ParseError {
         line: usize,
         column: usize,
     },
+    /// A closing delimiter has no matching opener at the current depth.
+    #[error("unexpected closing delimiter {value:?} at line {line}, column {column}")]
+    UnexpectedClose {
+        value: String,
+        line: usize,
+        column: usize,
+    },
+    /// The source ended before the innermost composite was closed.
+    #[error("unterminated composite starting with {value:?} at line {line}, column {column}")]
+    Unterminated {
+        value: String,
+        line: usize,
+        column: usize,
+    },
+}
+
+impl ParseError {
+    fn unexpected_close(token: &Token) -> Self {
+        Self::UnexpectedClose {
+            value: String::from_utf8_lossy(&token.value).into_owned(),
+            line: token.line,
+            column: token.column,
+        }
+    }
 }
 
 /// A parsed PostScript document: the DSC header and its ordered pages.
@@ -220,9 +244,9 @@ impl Document {
     ///
     /// # Errors
     ///
-    /// Returns [`ParseError`] when the lexer rejects the source or a number
-    /// token does not parse. Unsupported operators do not fail the parse;
-    /// they stay in the stream as [`Op::Unsupported`].
+    /// Returns [`ParseError`] when the lexer rejects the source, a number
+    /// does not parse, or delimiters are unbalanced. Unsupported operators
+    /// stay in the stream as [`Op::Unsupported`].
     pub fn parse(source: &str) -> Result<Self, ParseError> {
         let tokens = tokenize(source)?;
         let (header, _counts) = Header::from_tokens(&tokens);
@@ -389,30 +413,13 @@ impl<'a> Parser<'a> {
                     self.stack.push(Operand::Text(decode_hex(&token.value)));
                     self.index += 1;
                 }
-                TokenKind::ArrayOpen => {
+                TokenKind::ArrayOpen | TokenKind::ProcOpen | TokenKind::DictOpen => {
                     self.index += 1;
-                    match self.parse_array()? {
-                        Some(elements) => self.stack.push(Operand::Array(elements)),
-                        None => self.ops.push(Op::Malformed {
-                            keyword: "[".to_string(),
-                        }),
-                    }
+                    let operand = self.parse_composite(token)?;
+                    self.stack.push(operand);
                 }
-                TokenKind::ArrayClose => {
-                    self.index += 1;
-                }
-                TokenKind::ProcOpen => {
-                    self.index += 1;
-                    self.skip_composite(TokenKind::ProcOpen, TokenKind::ProcClose);
-                    self.stack.push(Operand::Other);
-                }
-                TokenKind::DictOpen => {
-                    self.index += 1;
-                    self.skip_composite(TokenKind::DictOpen, TokenKind::DictClose);
-                    self.stack.push(Operand::Other);
-                }
-                TokenKind::ProcClose | TokenKind::DictClose => {
-                    self.index += 1;
+                TokenKind::ArrayClose | TokenKind::ProcClose | TokenKind::DictClose => {
+                    return Err(ParseError::unexpected_close(token));
                 }
                 TokenKind::Operator => {
                     let keyword = String::from_utf8_lossy(&token.value).into_owned();
@@ -435,24 +442,41 @@ impl<'a> Parser<'a> {
         self.pages.push(Page { ops });
     }
 
-    /// Parses the elements of an array after its opening token.
-    fn parse_array(&mut self) -> Result<Option<Vec<Operand>>, ParseError> {
+    /// Check nesting even in opaque bodies. Only the direct elements of a
+    /// top-level array are needed for operators such as setdash and concat.
+    fn parse_composite(&mut self, mut open: &'a Token) -> Result<Operand, ParseError> {
+        let is_array = open.kind == TokenKind::ArrayOpen;
+        let mut parents = Vec::new();
         let mut elements = Vec::new();
-        let mut depth = 1_usize;
         while let Some(token) = self.tokens.get(self.index) {
             self.index += 1;
             match token.kind {
-                TokenKind::ArrayOpen => {
-                    depth = depth.saturating_add(1);
-                    elements.push(Operand::Other);
-                }
-                TokenKind::ArrayClose => {
-                    depth = depth.saturating_sub(1);
-                    if depth == 0 {
-                        return Ok(Some(elements));
+                TokenKind::ArrayOpen | TokenKind::ProcOpen | TokenKind::DictOpen => {
+                    if is_array && parents.is_empty() {
+                        elements.push(Operand::Other);
                     }
-                    elements.push(Operand::Other);
+                    parents.push(open);
+                    open = token;
                 }
+                TokenKind::ArrayClose | TokenKind::ProcClose | TokenKind::DictClose => {
+                    if !matches!(
+                        (open.kind, token.kind),
+                        (TokenKind::ArrayOpen, TokenKind::ArrayClose)
+                            | (TokenKind::ProcOpen, TokenKind::ProcClose)
+                            | (TokenKind::DictOpen, TokenKind::DictClose)
+                    ) {
+                        return Err(ParseError::unexpected_close(token));
+                    }
+                    let Some(parent) = parents.pop() else {
+                        return Ok(if is_array {
+                            Operand::Array(elements)
+                        } else {
+                            Operand::Other
+                        });
+                    };
+                    open = parent;
+                }
+                _ if !is_array || !parents.is_empty() => {}
                 TokenKind::Number => elements.push(Operand::Number(parse_number(token)?)),
                 TokenKind::Name => elements.push(Operand::Name(
                     String::from_utf8_lossy(&token.value).into_owned(),
@@ -462,23 +486,11 @@ impl<'a> Parser<'a> {
                 _ => elements.push(Operand::Other),
             }
         }
-        Ok(None)
-    }
-
-    /// Skips a balanced procedure or dictionary body after its opening token.
-    fn skip_composite(&mut self, open: TokenKind, close: TokenKind) {
-        let mut depth = 1_usize;
-        while let Some(token) = self.tokens.get(self.index) {
-            self.index += 1;
-            if token.kind == open {
-                depth = depth.saturating_add(1);
-            } else if token.kind == close {
-                depth = depth.saturating_sub(1);
-                if depth == 0 {
-                    return;
-                }
-            }
-        }
+        Err(ParseError::Unterminated {
+            value: String::from_utf8_lossy(&open.value).into_owned(),
+            line: open.line,
+            column: open.column,
+        })
     }
 
     fn malformed(&mut self, keyword: &str) {
@@ -1010,6 +1022,51 @@ fn emit_op(out: &mut Vec<u8>, op: &Op) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn unexpected_closers_point_to_the_offending_token() {
+        for (prefix, close) in [("", "}"), ("{ [", "}"), ("[ <<", "]"), ("<< {", ">>")] {
+            let source = format!("{prefix}\n  {close}");
+            assert_eq!(
+                Document::parse(&source),
+                Err(ParseError::UnexpectedClose {
+                    value: close.to_string(),
+                    line: 2,
+                    column: 3,
+                }),
+                "{source:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn unterminated_composites_point_to_the_innermost_unclosed_token() {
+        for open in ["{", "[", "<<"] {
+            let source = format!("{{\n  {open} {{ showpage }}");
+            assert_eq!(
+                Document::parse(&source),
+                Err(ParseError::Unterminated {
+                    value: open.to_string(),
+                    line: 2,
+                    column: 3,
+                }),
+                "{source:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn balanced_composites_leave_following_operators_intact() {
+        let document = Document::parse("[{ showpage } << /x [1] >>] [3 2] 0 setdash showpage")
+            .expect("balanced composites");
+        assert_eq!(
+            document.pages,
+            [Page::new(vec![Op::Setdash {
+                pattern: vec![3.0, 2.0],
+                offset: 0.0,
+            }])]
+        );
+    }
 
     #[test]
     fn parses_the_drawing_subset_into_typed_ops() {

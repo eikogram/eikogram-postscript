@@ -412,6 +412,32 @@ fn malformed_operands_and_state_underflow_are_reported() {
 }
 
 #[test]
+fn unbalanced_delimiters_report_only_a_parse_loss() {
+    for source in [
+        "%!PS\n}",
+        "%!PS\n/draw { showpage",
+        "]",
+        ">>",
+        "[1",
+        "<< /x 1",
+        "showpage { [ } ]",
+    ] {
+        let error = postscript_to_drawing(source).expect_err("unbalanced delimiters");
+        assert_eq!(loss_codes(&error), ["parse"], "{source:?}");
+    }
+}
+
+#[test]
+fn balanced_pageless_programs_still_report_no_pages() {
+    for source in ["", "%!PS\n% } ] >>\n", "{ << /x [1 { showpage } (]) ] >> }"] {
+        let document = Document::parse(source).expect("balanced program");
+        assert!(document.pages.is_empty());
+        let error = postscript_to_drawing(source).expect_err("no pages");
+        assert_eq!(loss_codes(&error), ["no-pages"], "{source:?}");
+    }
+}
+
+#[test]
 fn page_level_losses_are_reported() {
     // No bounding box: the default Letter page is used and reported.
     let no_bbox = postscript_to_drawing("newpath 0 0 moveto 10 10 lineto stroke\n")
