@@ -220,8 +220,9 @@ impl ImageSources {
                     Idle
                 }
             }
-            (file @ File { .. }, TokenKind::ProcOpen, _)
-            | (file @ File { .. }, TokenKind::Operator, b"bind" | b"readonly") => file,
+            // Binding or restricting access leaves the procedure on the stack.
+            (file @ File { .. }, TokenKind::Operator, b"bind" | b"readonly" | b"executeonly")
+            | (file @ File { .. }, TokenKind::ProcOpen, _) => file,
             (File { .. }, TokenKind::String | TokenKind::HexString, _) => {
                 self.push(None);
                 return Ok(());

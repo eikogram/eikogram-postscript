@@ -145,6 +145,10 @@ fn unsupported_currentfile_expressions_fail_before_lexing_the_payload() {
 fn procedure_image_sources_are_rejected_before_the_payload_is_scanned() {
     for expression in [
         "{ currentfile 3 string readhexstring pop } false 3 colorimage",
+        "{ currentfile 3 string readhexstring pop } executeonly false 3 colorimage",
+        "{ currentfile buf readstring pop } bind executeonly image",
+        "{ currentfile buf readstring pop } readonly executeonly imagemask",
+        "{ currentfile buf readstring pop } { (g) } { (b) } executeonly true 3 colorimage",
         "1 1 8 [1 0 0 -1 0 1] { currentfile buf readstring pop } image",
         "{ currentfile 1 string readstring pop } bind imagemask",
         "{ currentfile buf readstring pop } { (g) } { (b) } true 3 colorimage",
@@ -170,6 +174,8 @@ fn procedure_image_sources_are_rejected_before_the_payload_is_scanned() {
 fn only_the_procedure_used_as_an_image_source_triggers_rejection() {
     for expression in [
         "/reader { currentfile buf readstring pop } bind def (pixels) image",
+        "{ currentfile buf readstring pop } executeonly pop { (pixels) } image",
+        "{ (pixels) } executeonly false 3 colorimage",
         "{ currentfile buf readstring pop } pop { (pixels) } false 3 colorimage",
         "{ currentfile buf readstring pop } { (pixels) } image",
         "<< /Other { currentfile buf readstring pop } /DataSource (pixels) >> image",
