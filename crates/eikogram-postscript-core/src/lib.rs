@@ -88,7 +88,7 @@ pub mod serialize;
 pub mod token;
 pub mod vocabulary;
 
-pub use lexer::{tokenize, LexError};
+pub use lexer::{tokenize, tokenize_bytes, LexError, LexErrorKind};
 pub use token::{Token, TokenKind};
 
 #[cfg(test)]

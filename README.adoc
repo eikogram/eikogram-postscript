@@ -22,9 +22,8 @@ the emf gem: it is the native core, and the gem stays the product.
 eikogram-postscript owns the tokenizer, the DSC header parsing, the operator
 vocabulary lookup, and the C ABI that the gem binds to.
 
-The gem keeps everything above the token stream in Ruby: `AstBuilder`,
-`Model::Operator` and the `Serializer`. This workspace does not build
-an AST or a model.
+The gem keeps its `AstBuilder`, `Model::Operator` and `Serializer` in Ruby.
+Rust callers can use the page model in `eikogram-postscript` directly.
 
 The gem is the source of truth for shared data. The vocabulary comes
 from the gem's `data/*.yml` files, and this workspace reads or
@@ -38,6 +37,24 @@ The parsanol `engine: :native` path in the gem is a separate thing. It
 runs the gem's grammar through parsanol's own native engine and does
 not use this workspace. eikogram-postscript is not part of that path and does
 not replace it.
+
+== Parsing PostScript in Rust
+
+`Document::parse` checks procedure braces throughout the program, including
+after `showpage`. A stray `}` or unclosed `{` returns `ParseError::Syntax`
+with the line and byte column of the delimiter.
+
+Use `tokenize_bytes` or `Document::parse_bytes` for binary input. The lexer
+keeps the operators and omits the payload from the token stream. For direct
+`currentfile N string readstring` reads it consumes one separator (CRLF
+counts as one), then exactly N bytes. For `readhexstring` it consumes N pairs
+of hex digits, ignoring whitespace. A literal string buffer also supplies
+its length. For an image using `currentfile /ASCII85Decode filter`, the
+payload ends at `~>`, or at `>` for `ASCIIHexDecode`.
+
+The lexer does not execute procedures or resolve names. A direct read with
+a dynamic buffer length returns `LexErrorKind::UnknownInlineLength`.
+Truncated payloads return `LexErrorKind::InvalidInlineData`.
 
 == Plan
 

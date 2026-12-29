@@ -20,14 +20,21 @@
 
 use eikogram_postscript_core::dsc::Header;
 use eikogram_postscript_core::serialize::emit_string;
-use eikogram_postscript_core::{tokenize, LexError, Token, TokenKind};
+use eikogram_postscript_core::{tokenize_bytes, LexError, Token, TokenKind};
 
-/// A parse failure: a lexical error or a number token that does not parse.
+/// A lexical, syntactic or numeric failure while parsing a document.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ParseError {
     /// The lexer rejected the source.
     #[error(transparent)]
     Lex(#[from] LexError),
+    /// An unmatched procedure delimiter, positioned at the offending brace.
+    #[error("{message} at line {line}, column {column}")]
+    Syntax {
+        message: &'static str,
+        line: usize,
+        column: usize,
+    },
     /// A number token did not parse as a floating point number.
     #[error("malformed number {value:?} at line {line}, column {column}")]
     Number {
@@ -220,11 +227,20 @@ impl Document {
     ///
     /// # Errors
     ///
-    /// Returns [`ParseError`] when the lexer rejects the source or a number
-    /// token does not parse. Unsupported operators do not fail the parse;
+    /// Returns [`ParseError`] for lexical errors, unmatched procedure braces
+    /// or malformed numbers. Unsupported operators do not fail the parse;
     /// they stay in the stream as [`Op::Unsupported`].
     pub fn parse(source: &str) -> Result<Self, ParseError> {
-        let tokens = tokenize(source)?;
+        Self::parse_bytes(source.as_bytes())
+    }
+
+    /// Parses source containing arbitrary bytes in inline binary data.
+    ///
+    /// # Errors
+    ///
+    /// Returns the same errors as [`Self::parse`].
+    pub fn parse_bytes(source: &[u8]) -> Result<Self, ParseError> {
+        let tokens = tokenize_bytes(source)?;
         let (header, _counts) = Header::from_tokens(&tokens);
         let pages = Parser::new(&tokens).run()?;
         Ok(Document { header, pages })
@@ -343,8 +359,7 @@ pub fn page_header(width: f64, height: f64) -> Header {
 // ---------------------------------------------------------------------------
 
 struct Parser<'a> {
-    tokens: &'a [Token],
-    index: usize,
+    tokens: std::slice::Iter<'a, Token>,
     stack: Vec<Operand>,
     ops: Vec<Op>,
     pages: Vec<Page>,
@@ -353,8 +368,7 @@ struct Parser<'a> {
 impl<'a> Parser<'a> {
     fn new(tokens: &'a [Token]) -> Self {
         Parser {
-            tokens,
-            index: 0,
+            tokens: tokens.iter(),
             stack: Vec::new(),
             ops: Vec::new(),
             pages: Vec::new(),
@@ -362,72 +376,77 @@ impl<'a> Parser<'a> {
     }
 
     fn run(mut self) -> Result<Vec<Page>, ParseError> {
-        while self.index < self.tokens.len() {
-            let Some(token) = self.tokens.get(self.index) else {
-                break;
-            };
+        while let Some(token) = self.next_token()? {
             match token.kind {
-                TokenKind::Dsc => {
-                    self.index += 1;
-                }
                 TokenKind::Number => {
                     let value = parse_number(token)?;
                     self.stack.push(Operand::Number(value));
-                    self.index += 1;
                 }
                 TokenKind::Name => {
                     self.stack.push(Operand::Name(
                         String::from_utf8_lossy(&token.value).into_owned(),
                     ));
-                    self.index += 1;
                 }
                 TokenKind::String => {
                     self.stack.push(Operand::Text(token.value.clone()));
-                    self.index += 1;
                 }
                 TokenKind::HexString => {
                     self.stack.push(Operand::Text(decode_hex(&token.value)));
-                    self.index += 1;
                 }
-                TokenKind::ArrayOpen => {
-                    self.index += 1;
-                    match self.parse_array()? {
-                        Some(elements) => self.stack.push(Operand::Array(elements)),
-                        None => self.ops.push(Op::Malformed {
-                            keyword: "[".to_string(),
-                        }),
-                    }
-                }
-                TokenKind::ArrayClose => {
-                    self.index += 1;
-                }
-                TokenKind::ProcOpen => {
-                    self.index += 1;
-                    self.skip_composite(TokenKind::ProcOpen, TokenKind::ProcClose);
-                    self.stack.push(Operand::Other);
-                }
+                TokenKind::ArrayOpen => match self.parse_array()? {
+                    Some(elements) => self.stack.push(Operand::Array(elements)),
+                    None => self.ops.push(Op::Malformed {
+                        keyword: "[".to_string(),
+                    }),
+                },
+                TokenKind::ProcOpen => self.stack.push(Operand::Other),
                 TokenKind::DictOpen => {
-                    self.index += 1;
-                    self.skip_composite(TokenKind::DictOpen, TokenKind::DictClose);
+                    self.skip_dictionary()?;
                     self.stack.push(Operand::Other);
-                }
-                TokenKind::ProcClose | TokenKind::DictClose => {
-                    self.index += 1;
                 }
                 TokenKind::Operator => {
-                    let keyword = String::from_utf8_lossy(&token.value).into_owned();
-                    self.index += 1;
-                    self.operator(&keyword);
+                    self.operator(&String::from_utf8_lossy(&token.value));
                 }
-                _ => {
-                    self.index += 1;
-                }
+                _ => {}
             }
         }
         if !self.ops.is_empty() {
             self.finish_page();
         }
         Ok(self.pages)
+    }
+
+    /// A procedure is one operand, including inside an array or dictionary.
+    /// Consume its body without executing it or interpreting its other delimiters.
+    fn next_token(&mut self) -> Result<Option<&'a Token>, ParseError> {
+        let Some(token) = self.tokens.next() else {
+            return Ok(None);
+        };
+        let syntax = |message| ParseError::Syntax {
+            message,
+            line: token.line,
+            column: token.column,
+        };
+        match token.kind {
+            TokenKind::ProcClose => Err(syntax("unmatched '}'")),
+            TokenKind::ProcOpen => {
+                let mut depth = 1_usize;
+                for inner in self.tokens.by_ref() {
+                    match inner.kind {
+                        TokenKind::ProcOpen => depth += 1,
+                        TokenKind::ProcClose => {
+                            depth -= 1;
+                            if depth == 0 {
+                                return Ok(Some(token));
+                            }
+                        }
+                        _ => {}
+                    }
+                }
+                Err(syntax("unbalanced procedure braces"))
+            }
+            _ => Ok(Some(token)),
+        }
     }
 
     fn finish_page(&mut self) {
@@ -439,8 +458,7 @@ impl<'a> Parser<'a> {
     fn parse_array(&mut self) -> Result<Option<Vec<Operand>>, ParseError> {
         let mut elements = Vec::new();
         let mut depth = 1_usize;
-        while let Some(token) = self.tokens.get(self.index) {
-            self.index += 1;
+        while let Some(token) = self.next_token()? {
             match token.kind {
                 TokenKind::ArrayOpen => {
                     depth = depth.saturating_add(1);
@@ -465,20 +483,19 @@ impl<'a> Parser<'a> {
         Ok(None)
     }
 
-    /// Skips a balanced procedure or dictionary body after its opening token.
-    fn skip_composite(&mut self, open: TokenKind, close: TokenKind) {
+    fn skip_dictionary(&mut self) -> Result<(), ParseError> {
         let mut depth = 1_usize;
-        while let Some(token) = self.tokens.get(self.index) {
-            self.index += 1;
-            if token.kind == open {
+        while let Some(token) = self.next_token()? {
+            if token.kind == TokenKind::DictOpen {
                 depth = depth.saturating_add(1);
-            } else if token.kind == close {
+            } else if token.kind == TokenKind::DictClose {
                 depth = depth.saturating_sub(1);
                 if depth == 0 {
-                    return;
+                    break;
                 }
             }
         }
+        Ok(())
     }
 
     fn malformed(&mut self, keyword: &str) {
