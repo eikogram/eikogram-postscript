@@ -19,15 +19,19 @@
 //! concepts. The projection lives in [`crate::eikogram`].
 
 use eikogram_postscript_core::dsc::Header;
+use eikogram_postscript_core::lexer::{tokenize_program, ProgramError};
 use eikogram_postscript_core::serialize::emit_string;
-use eikogram_postscript_core::{tokenize, LexError, Token, TokenKind};
+use eikogram_postscript_core::{LexError, Token, TokenKind};
 
-/// A lexical error, malformed number, or unbalanced procedure brace.
+/// An error parsing PostScript program text or inline data.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum ParseError {
     /// The lexer rejected the source.
     #[error(transparent)]
     Lex(#[from] LexError),
+    /// The extent of an inline payload cannot be determined safely.
+    #[error("unsupported inline data at line {line}, column {column}")]
+    UnsupportedInlineData { line: usize, column: usize },
     /// A number token did not parse as a floating point number.
     #[error("malformed number {value:?} at line {line}, column {column}")]
     Number {
@@ -235,11 +239,41 @@ impl Document {
     ///
     /// # Errors
     ///
-    /// Returns [`ParseError`] when the lexer rejects the source, a number
-    /// does not parse, or procedure braces are unbalanced. Unsupported operators
-    /// stay in the stream as [`Op::Unsupported`].
+    /// Returns the same errors as [`Self::parse_bytes`].
     pub fn parse(source: &str) -> Result<Self, ParseError> {
-        let tokens = tokenize(source)?;
+        Self::parse_bytes(source.as_bytes())
+    }
+
+    /// Parses UTF-8 program text interleaved with inline data. Pass the
+    /// original bytes so file offsets and binary payloads are preserved.
+    /// Only the following top-level `currentfile` expressions consume data.
+    ///
+    /// * `currentfile buffer readstring pop` skips the buffer length in bytes.
+    ///   `readhexstring` skips two hex digits per byte, ignoring whitespace.
+    ///   The buffer is a string literal, a hex string literal or `n string`
+    ///   with a nonnegative decimal integer length.
+    /// * `<< /DataSource currentfile /ASCII85Decode filter >> image` or
+    ///   `imagemask` skips through the first `~>`. One `/FlateDecode filter`
+    ///   may follow the ASCII85 filter. Image data is not decoded.
+    ///
+    /// The file operators remain [`Op::Unsupported`]. Recognition is lexical.
+    /// Names and strings constructed at runtime are not evaluated.
+    ///
+    /// # Errors
+    ///
+    /// Other `currentfile` operators return [`ParseError::UnsupportedInlineData`].
+    /// This includes any occurrence inside a procedure, named buffers bound
+    /// via `def`, buffers supplied via `exch` or `load`, `readline`, `colorimage`,
+    /// radix-number lengths and all other filter chains.
+    /// Invalid program text, malformed numbers,
+    /// truncated data and unbalanced procedure braces are also errors.
+    pub fn parse_bytes(source: &[u8]) -> Result<Self, ParseError> {
+        let tokens = tokenize_program(source).map_err(|err| match err {
+            ProgramError::Lex(err) => ParseError::Lex(err),
+            ProgramError::UnsupportedInlineData(line, column) => {
+                ParseError::UnsupportedInlineData { line, column }
+            }
+        })?;
         let (header, _counts) = Header::from_tokens(&tokens);
         let pages = Parser::new(&tokens).run()?;
         Ok(Document { header, pages })
