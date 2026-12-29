@@ -13,7 +13,7 @@ fn stray_closing_braces_report_their_location() {
         ("[ 1 } 2 ]", 1, 5),
     ] {
         assert_eq!(
-            Document::parse(source),
+            Document::parse_bytes(source.as_bytes()),
             Err(ParseError::UnexpectedClose {
                 value: "}".into(),
                 line,
@@ -33,7 +33,7 @@ fn eof_reports_the_innermost_open_procedure() {
         ("{\n  { stroke", 2, 3),
     ] {
         assert_eq!(
-            Document::parse(source),
+            Document::parse_bytes(source.as_bytes()),
             Err(ParseError::Unterminated {
                 value: "{".into(),
                 line,
@@ -46,7 +46,7 @@ fn eof_reports_the_innermost_open_procedure() {
 
 #[test]
 fn nested_procedures_leave_the_surrounding_operators_intact() {
-    let document = Document::parse("newpath { { showpage } fill } stroke showpage")
+    let document = Document::parse_bytes(b"newpath { { showpage } fill } stroke showpage")
         .expect("balanced nested procedures");
     assert_eq!(document.pages, [Page::new(vec![Op::Newpath, Op::Stroke])]);
 }

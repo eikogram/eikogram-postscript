@@ -246,7 +246,7 @@ impl Document {
 
     /// Parses UTF-8 program text interleaved with inline data. Pass the
     /// original bytes so file offsets and binary payloads are preserved.
-    /// Only the following executable `currentfile` expressions consume data.
+    /// Only the following top-level `currentfile` expressions consume data.
     ///
     /// * `currentfile buffer readstring pop` skips the buffer length in bytes.
     ///   `readhexstring` skips two hex digits per byte, ignoring whitespace.
@@ -256,19 +256,16 @@ impl Document {
     ///   `imagemask` skips through the first `~>`. One `/FlateDecode filter`
     ///   may follow the ASCII85 filter. Image data is not decoded.
     ///
-    /// The file operators remain [`Op::Unsupported`]. Procedure bodies are
-    /// scanned without performing reads. Defining or loading a procedure
-    /// does not consume data. Indirect reads through named calls, image
-    /// sources and control operators (`exec`, `if`, `ifelse`, `repeat`, `loop`,
-    /// `for`, `forall`, `stopped`) are rejected at the original `currentfile`,
-    /// including procedures obtained with `//name`, `load` or dictionary `get`.
+    /// The file operators remain [`Op::Unsupported`]. Recognition is lexical.
+    /// Names and strings constructed at runtime are not evaluated.
     ///
     /// # Errors
     ///
-    /// Other executable uses of `currentfile` return
-    /// [`ParseError::UnsupportedInlineData`], including named buffers bound
-    /// via `def`, `exch`, `readline`, `colorimage`, radix-number lengths and
-    /// all other filter chains. Invalid program text, malformed numbers,
+    /// Other `currentfile` operators return [`ParseError::UnsupportedInlineData`].
+    /// This includes any occurrence inside a procedure or immediately after
+    /// `def`, `exch` or `load`, named buffers bound via `def`, `readline`,
+    /// `colorimage`, radix-number lengths and all other filter chains.
+    /// Invalid program text, malformed numbers,
     /// truncated data and unbalanced procedure braces are also errors.
     pub fn parse_bytes(source: &[u8]) -> Result<Self, ParseError> {
         let tokens = tokenize_program(source).map_err(|err| match err {
