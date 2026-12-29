@@ -85,6 +85,10 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
             }
             (TokenKind::DictClose | TokenKind::ArrayClose, _, _) => {
                 let Some(closed) = marks.pop() else { continue };
+                let dictionary = (token.kind == TokenKind::DictClose
+                    && closed.inline.is_none()
+                    && closed.procedure.is_none())
+                .then(|| procedures.close_dictionary(lexer.tokens.len()));
                 procedures.operands = closed.below;
                 if let Some(at) = closed.inline {
                     if token.kind != TokenKind::DictClose
@@ -101,7 +105,11 @@ pub fn tokenize_program(source: &[u8]) -> Result<Vec<Token>, ProgramError> {
                     lexer.consume_data(Data::Ascii85, &mut text_start)?;
                     continue;
                 }
-                procedures.push_source(closed.procedure);
+                if let Some(dictionary) = dictionary {
+                    procedures.operands.push(dictionary);
+                } else {
+                    procedures.push_source(closed.procedure);
+                }
                 if let Some(parent) = marks.last_mut() {
                     parent.composite(closed.procedure, &mut procedures, &lexer.tokens);
                 }

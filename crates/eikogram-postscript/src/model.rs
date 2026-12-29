@@ -259,7 +259,9 @@ impl Document {
     /// The file operators remain [`Op::Unsupported`]. Procedure bodies are
     /// scanned without performing reads. Defining or loading a procedure
     /// does not consume data. Indirect reads through named calls, image
-    /// sources, `exec` or `repeat` are rejected at the original `currentfile`.
+    /// sources and control operators (`exec`, `if`, `ifelse`, `repeat`, `loop`,
+    /// `for`, `forall`, `stopped`) are rejected at the original `currentfile`,
+    /// including procedures obtained with `//name`, `load` or dictionary `get`.
     ///
     /// # Errors
     ///

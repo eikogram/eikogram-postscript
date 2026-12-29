@@ -228,6 +228,86 @@ fn indirect_read_through_cvx_exec_fails_before_lexing_the_payload() {
 }
 
 #[test]
+fn indirect_reads_through_control_operators_fail_before_ascii_or_binary_payloads() {
+    for expression in [
+        "true { currentfile 3 string readstring pop } if",
+        "true { currentfile 3 string readstring pop } {} ifelse",
+        "false {} { currentfile 3 string readstring pop } ifelse",
+        "{ currentfile 3 string readstring pop exit } loop",
+        "1 1 1 { pop currentfile 3 string readstring pop } for",
+        "[1] { pop currentfile 3 string readstring pop } forall",
+        "{ currentfile 3 string readstring pop } stopped",
+        "/rd { currentfile 3 string readstring pop } def true { rd } if",
+    ] {
+        assert_rejected_before_payload(expression);
+    }
+}
+
+#[test]
+fn indirect_reads_through_immediate_names_fail_before_the_payload() {
+    assert_rejected_before_payload("/rd { currentfile 3 string readstring pop } def //rd exec");
+    assert_rejected_before_payload(
+        "/rd { currentfile buf readstring pop } def /run { //rd exec } def run",
+    );
+}
+
+#[test]
+fn indirect_reads_through_dictionary_get_fail_before_the_payload() {
+    for expression in [
+        "/d << /rd { currentfile 3 string readstring pop } >> def d /rd get exec",
+        "/d 1 dict def d /rd { currentfile 3 string readstring pop } put d /rd get exec",
+        "/d 1 dict def d begin /rd { currentfile 3 string readstring pop } def end d /rd get exec",
+        "/rd { currentfile 3 string readstring pop } def currentdict /rd get exec",
+        "/d << /rd { currentfile buf readstring pop } >> def /run { d /rd get exec } def run",
+        "/d << /rd {} >> def /run { d /rd get exec } def run d /rd { currentfile buf readstring pop } put run",
+    ] {
+        assert_rejected_before_payload(expression);
+    }
+}
+
+#[test]
+fn cached_callers_follow_forward_references_and_rebound_aliases() {
+    for expression in [
+        "/rd { currentfile buf readstring pop } def /a { missing } def /b { a } def b /missing /rd load def b",
+        "/rd { currentfile buf readstring pop } def /a {} def /b { a } def /c /b load def /d { c } def d /a /rd load def d",
+        "/rd { currentfile buf readstring pop } def /a { b } def /b { a } def a /b /rd load def a",
+    ] {
+        assert_rejected_before_payload(expression);
+    }
+}
+
+fn assert_rejected_before_payload(expression: &str) {
+    for payload in [b"abc stroke".as_slice(), b"\xff\xfe\xfd stroke"] {
+        let mut source = format!("{expression}\n").into_bytes();
+        source.extend_from_slice(payload);
+        assert_eq!(
+            Document::parse_bytes(&source),
+            Err(ParseError::UnsupportedInlineData {
+                line: 1,
+                column: expression.find("currentfile").unwrap() + 1,
+            }),
+            "{expression} {payload:?}"
+        );
+    }
+}
+
+#[test]
+fn untaken_branches_and_unrelated_dictionary_entries_do_not_read() {
+    for expression in [
+        "false { currentfile buf readstring pop } if",
+        "false { currentfile buf readstring pop } {} ifelse",
+        "true {} { currentfile buf readstring pop } ifelse",
+        "/rd { currentfile buf readstring pop } def //rd pop",
+        "/rd { currentfile buf readstring pop } def /rd exec",
+        "/d << /rd { currentfile buf readstring pop } /other {} >> def d /other get exec",
+        "/d << /rd { currentfile buf readstring pop } >> def /e << /rd {} >> def e /rd get exec",
+    ] {
+        let doc = Document::parse(&format!("{expression} stroke")).unwrap();
+        assert_eq!(doc.pages[0].ops.last(), Some(&Op::Stroke), "{expression}");
+    }
+}
+
+#[test]
 fn indirect_read_keeps_the_original_position_across_aliases_and_consumers() {
     let definitions = "/rd {\n  currentfile buf readstring pop } bind def\n\
                        /wrapper { rd } def /alias /wrapper load def\n";
