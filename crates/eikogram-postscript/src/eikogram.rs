@@ -82,6 +82,9 @@
 //! `text-paint`, `non-finite`, `group-close-mismatch`, `group-unclosed`,
 //! `state-pop-mismatch`, `state-underflow`, `state-unclosed`.
 //!
+//! `gradient-fill-unsupported` and `paint-opacity-unsupported` are emitted
+//! only when the `gradients` feature is enabled.
+//!
 //! # Boundaries
 //!
 //! This is the only place the PostScript page model and the Drawing meet.
@@ -715,6 +718,7 @@ impl Projector {
             stroke: None,
             clip: self.state.clip,
             stroke_from_fill: false,
+            #[cfg(feature = "gradients")]
             opacity: 1.0,
         };
         if fill {
@@ -747,6 +751,7 @@ impl Projector {
                 dash,
                 cap: Some(cap),
                 join: Some(join),
+                #[cfg(feature = "gradients")]
                 opacity: 1.0,
             });
         }
@@ -903,6 +908,7 @@ impl Projector {
                 stroke: None,
                 clip: self.state.clip,
                 stroke_from_fill: false,
+                #[cfg(feature = "gradients")]
                 opacity: 1.0,
             },
             arrangement: Arrangement::RegionFillFirst,
@@ -1629,6 +1635,7 @@ impl Lowerer {
 
     fn emit_paint(&mut self, paint: &PathPaint) {
         let mut fill_color: Option<Color> = None;
+        #[cfg(feature = "gradients")]
         if paint.opacity != ::eikogram::PathPaint::OPAQUE {
             self.loss.push(
                 "paint-opacity-unsupported",
@@ -1636,6 +1643,7 @@ impl Lowerer {
             );
         }
         if let Some(fill) = &paint.fill {
+            #[cfg(feature = "gradients")]
             if fill.opacity != ::eikogram::PathPaint::OPAQUE {
                 self.loss.push(
                     "paint-opacity-unsupported",
@@ -1653,6 +1661,7 @@ impl Lowerer {
                     "hatch-pattern-unsupported",
                     format!("a hatch fill reference ({id}) is not lowered to PostScript"),
                 ),
+                #[cfg(feature = "gradients")]
                 FillStyle::Gradient(_) => self.loss.push(
                     "gradient-fill-unsupported",
                     "a gradient fill is not lowered to a PostScript shading",
@@ -1668,8 +1677,10 @@ impl Lowerer {
                     dash,
                     cap,
                     join,
+                    #[cfg(feature = "gradients")]
                     opacity,
                 } => {
+                    #[cfg(feature = "gradients")]
                     if *opacity != ::eikogram::PathPaint::OPAQUE {
                         self.loss.push(
                             "paint-opacity-unsupported",

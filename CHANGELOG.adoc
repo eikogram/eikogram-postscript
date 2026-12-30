@@ -5,6 +5,16 @@ All notable changes to this workspace are recorded here. The work is tracked
 in link:{repo}/issues/1[#1] (SOTA roadmap: position statement, coverage parity,
 fuzzing, qualification).
 
+== 0.1.3
+
+* Make the gradient/opacity paint vocabulary opt-in with the `gradients`
+  feature (`gradients = ["eikogram/gradients"]`), matching `eikogram-svg`.
+  The default build uses the non-gradient `eikogram` paint vocabulary, so a
+  consumer that also depends on `eikogram-svg 0.2.2` or `eikogram-emf 0.1.0`
+  compiles without opting into gradients. 0.1.2 enabled `eikogram/gradients`
+  unconditionally, which unified the feature into every consumer of
+  `eikogram` in the same dependency graph.
+
 == 0.1.2
 
 * Fold `eikogram-postscript-core` into `eikogram-postscript`: the
