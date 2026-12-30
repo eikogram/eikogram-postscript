@@ -77,7 +77,7 @@ jobs:
           git clone --quiet --filter=blob:none --no-checkout "https://github.com/$repository" "$RUNNER_TEMP/upstream"
           git -C "$RUNNER_TEMP/upstream" merge-base --is-ancestor "$pin" origin/main
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test -p eikogram-postscript-core --test vocabulary_coverage -- --nocapture
+      - run: cargo test -p eikogram-postscript --test vocabulary_coverage -- --nocapture
 
   msrv:
     name: MSRV / Rust 1.85
@@ -97,7 +97,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
-      # Packages and verifies every crate in dependency order (eikogram-postscript-core
-      # first), resolving sibling path deps through a local registry overlay.
+      # Packages and verifies the one published crate (eikogram-postscript).
+      # eikogram-postscript-ffi is publish = false: it is C ABI glue for the
+      # postscript gem binding, not a crate for crates.io.
       # No --locked: Cargo.lock is gitignored, so a fresh checkout has none.
-      - run: cargo package --workspace
+      - run: cargo package -p eikogram-postscript

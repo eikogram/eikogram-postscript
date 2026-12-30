@@ -3,7 +3,7 @@ name: sanitizers
 on:
   pull_request:
     paths:
-      - 'crates/eikogram-postscript-core/**'
+      - 'crates/eikogram-postscript/**'
       - 'crates/eikogram-postscript-ffi/**'
       - 'fuzz/**'
       - 'Cargo.toml'
@@ -25,11 +25,11 @@ jobs:
         with:
           components: rust-src
       # rustc has no undefined sanitizer; Miri below checks Rust UB.
-      - name: Test core with AddressSanitizer
+      - name: Test eikogram-postscript with AddressSanitizer
         env:
           RUSTFLAGS: -Zsanitizer=address
           RUSTDOCFLAGS: -Zsanitizer=address
-        run: cargo +nightly test -Zbuild-std --target x86_64-unknown-linux-gnu -p eikogram-postscript-core
+        run: cargo +nightly test -Zbuild-std --target x86_64-unknown-linux-gnu -p eikogram-postscript
 
   miri:
     # Main has unsafe pointer/buffer ownership code in eikogram-postscript-ffi/src/lib.rs.

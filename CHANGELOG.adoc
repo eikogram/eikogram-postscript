@@ -5,6 +5,17 @@ All notable changes to this workspace are recorded here. The work is tracked
 in link:{repo}/issues/1[#1] (SOTA roadmap: position statement, coverage parity,
 fuzzing, qualification).
 
+== 0.1.2
+
+* Fold `eikogram-postscript-core` into `eikogram-postscript`: the
+  tokenizer/parser, the DSC header parser, the operator vocabulary, the
+  canonical literal serializer, the page model and its Eikogram Drawing Model
+  projection now ship in one published crate, and the
+  `eikogram-postscript-core` dependency is gone.
+* `eikogram-postscript-ffi` depends on `eikogram-postscript` and is marked
+  `publish = false`: it is the C ABI glue for the postscript gem binding, not
+  a published crate.
+
 == Unreleased
 
 Everything below is on `main` and not yet released. This is the work up to

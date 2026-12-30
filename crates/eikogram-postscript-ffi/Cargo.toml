@@ -1,6 +1,6 @@
 [package]
 name = "eikogram-postscript-ffi"
-description = "C ABI surface for eikogram-postscript-core (FFI consumers: the postscript gem binding)"
+description = "C ABI surface for eikogram-postscript (FFI consumers: the postscript gem binding)"
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -13,12 +13,15 @@ keywords.workspace = true
 categories.workspace = true
 documentation = "https://docs.rs/eikogram-postscript-ffi"
 include = ["src/**", "include/**", "cbindgen.toml"]
+# Internal C ABI glue for the postscript gem binding; not a Rust library for
+# crates.io. The single published crate is eikogram-postscript.
+publish = false
 
 [lib]
 crate-type = ["cdylib", "staticlib", "rlib"]
 
 [dependencies]
-eikogram-postscript-core = { path = "../eikogram-postscript-core", version = "1.0.0" }
+eikogram-postscript = { path = "../eikogram-postscript" }
 
 [dev-dependencies]
 cbindgen = "=0.29.2"

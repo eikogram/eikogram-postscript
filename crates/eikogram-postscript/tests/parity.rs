@@ -1,4 +1,4 @@
-use eikogram_postscript_core::{tokenize, TokenKind};
+use eikogram_postscript::{tokenize, TokenKind};
 use std::{collections::BTreeMap, fs, path::Path};
 
 fn json_string(value: &str) -> String {
