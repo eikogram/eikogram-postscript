@@ -16,6 +16,15 @@ structure.
 * `eikogram-postscript-ffi` — unpublished C ABI surface for the postscript
   gem's binding, built on `eikogram-postscript`
 
+== Features
+
+* `gradients` — opt into the gradient/opacity paint vocabulary of the
+  super-model (`gradients = ["eikogram/gradients"]`), matching `eikogram-svg`.
+  Off by default: enabling it unconditionally would unify the feature into
+  every consumer's `eikogram` dependency and break consumers built against the
+  non-gradient paint vocabulary, such as `eikogram-svg 0.2.2` and
+  `eikogram-emf 0.1.0`.
+
 == Position
 
 This workspace relates to the postscript gem the way emf-rs relates to

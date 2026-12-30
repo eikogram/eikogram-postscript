@@ -64,6 +64,7 @@ fn fill_draw(points: &[(f64, f64)], color: Color) -> Draw {
             stroke: None,
             clip: None,
             stroke_from_fill: false,
+            #[cfg(feature = "gradients")]
             opacity: 1.0,
         },
         arrangement: Arrangement::DeferredPath,
@@ -552,10 +553,12 @@ fn a_faithful_drawing_round_trips_through_postscript() {
                         dash: Some(Dash(vec![4.0, 2.0])),
                         cap: Some(LineCap::Round),
                         join: Some(LineJoin::Miter { limit: 4.0 }),
+                        #[cfg(feature = "gradients")]
                         opacity: 1.0,
                     }),
                     clip: None,
                     stroke_from_fill: false,
+                    #[cfg(feature = "gradients")]
                     opacity: 1.0,
                 },
                 arrangement: Arrangement::DeferredPath,
@@ -817,6 +820,7 @@ fn from_drawing_reports_what_postscript_cannot_express() {
                         style: FillStyle::Solid {
                             color: Color::black(),
                         },
+                        #[cfg(feature = "gradients")]
                         opacity: 1.0,
                     }),
                     stroke: Some(Stroke::Solid {
@@ -825,10 +829,12 @@ fn from_drawing_reports_what_postscript_cannot_express() {
                         dash: None,
                         cap: Some(LineCap::Butt),
                         join: Some(LineJoin::Miter { limit: 10.0 }),
+                        #[cfg(feature = "gradients")]
                         opacity: 1.0,
                     }),
                     clip: None,
                     stroke_from_fill: false,
+                    #[cfg(feature = "gradients")]
                     opacity: 1.0,
                 },
                 arrangement: Arrangement::DeferredPath,
@@ -878,6 +884,7 @@ fn from_drawing_reports_what_postscript_cannot_express() {
     assert!(drawing_to_postscript(&drawing).is_err());
 }
 
+#[cfg(feature = "gradients")]
 #[test]
 fn a_gradient_fill_answers_gradient_fill_unsupported() {
     let gradient = eikogram::Gradient::linear(
@@ -908,6 +915,7 @@ fn a_gradient_fill_answers_gradient_fill_unsupported() {
     assert!(codes.contains(&"gradient-fill-unsupported"), "{codes:?}");
 }
 
+#[cfg(feature = "gradients")]
 #[test]
 fn paint_opacity_is_reported_as_unsupported() {
     let drawing = Drawing {

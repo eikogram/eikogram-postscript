@@ -1,7 +1,7 @@
 [package]
 name = "eikogram-postscript"
 description = "The eikogram PostScript crate: the tokenizer/parser, DSC header parser, operator vocabulary, canonical literal serializer, page model and Eikogram Drawing Model projection"
-version = "0.1.2"
+version = "0.1.3"
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
@@ -16,10 +16,17 @@ documentation = "https://docs.rs/eikogram-postscript"
 include = ["src/**", "data/**", "benches/**", "tests/fixtures/upstream/ps2svg/file.ps", "tests/fixtures/upstream/ps2svg/new_tests/01_paths.ps"]
 
 [dependencies]
-# The gradient/opacity paint vocabulary of the super-model
-# (eikogram/eikogram-svg-ruby#178, #200).
-eikogram = { version = "0.1.2", features = ["gradients"] }
+# The base paint vocabulary of the super-model. The gradient/opacity paint
+# vocabulary (eikogram/eikogram-svg-ruby#178, #200) is opt-in via the
+# `gradients` feature so that depending on this crate does not turn it on for
+# every other consumer of `eikogram` in the same dependency graph.
+eikogram = { version = "0.1.2" }
 thiserror = { workspace = true }
+
+[features]
+# Gradient and opacity paint support, mirroring `eikogram-svg`: off by default
+# so consumers built against the non-gradient paint vocabulary keep compiling.
+gradients = ["eikogram/gradients"]
 
 [dev-dependencies]
 criterion = { version = "0.5", default-features = false, features = ["cargo_bench_support"] }
