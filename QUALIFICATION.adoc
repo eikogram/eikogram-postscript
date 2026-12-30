@@ -1,6 +1,6 @@
 = Qualification note
 
-Counters are measured at the pinned `eikogram/eikogram-postscript-ruby`
+Counters are measured at the pinned `eikogram/eikogram-ps-ruby`
 commits listed under Pins, not at Ruby main. Re-measure with the commands next
 to each number; a count by itself goes stale.
 
@@ -12,15 +12,15 @@ to each number; a count by itself goes stale.
 
 | token parity
 | token parity: 50/50
-| `cargo test -p eikogram-postscript --test parity -- --nocapture`
+| `cargo test -p eikogram-ps --test parity -- --nocapture`
 
 | DSC parity
 | DSC parity: 49/50
-| `cargo test -p eikogram-postscript --test dsc_parity -- --nocapture`
+| `cargo test -p eikogram-ps --test dsc_parity -- --nocapture`
 
 | operator coverage
 | operator coverage: 313/313
-| `cargo test -p eikogram-postscript --test vocabulary_coverage -- --nocapture`
+| `cargo test -p eikogram-ps --test vocabulary_coverage -- --nocapture`
 |===
 
 The one DSC miss is a known divergence:
@@ -32,7 +32,7 @@ from the lexer stream.
 
 Each pin is a fixed commit. How far a pin trails Ruby main changes with every
 Ruby commit, so this note stores no lag: measure it with the command next to
-the pin, in a clone of `eikogram/eikogram-postscript-ruby`. The CI `vocabulary`
+the pin, in a clone of `eikogram/eikogram-ps-ruby`. The CI `vocabulary`
 job checks that the `data/upstream.yml` pin is an ancestor of Ruby main
 (`git merge-base --is-ancestor <pin> origin/main`). The repository was
 previously named claricle/postscript, so this is checked rather than assumed.
@@ -46,7 +46,7 @@ previously named claricle/postscript, so this is checked rather than assumed.
 | `git rev-list --count 23a6a5903c7a50eb7783083c977a897198bafc0f..origin/main`
 
 | `b066316aa09d9f3528711f41e86a206281db060b`
-| `scripts/ruby_tokens.gemfile`, `scripts/ruby_tokens.gemfile.lock`, `crates/eikogram-postscript/tests/fixtures/upstream.yml`, `serialize.json`
+| `scripts/ruby_tokens.gemfile`, `scripts/ruby_tokens.gemfile.lock`, `crates/eikogram-ps/tests/fixtures/upstream.yml`, `serialize.json`
 | `git rev-list --count b066316aa09d9f3528711f41e86a206281db060b..origin/main`
 |===
 
@@ -61,27 +61,27 @@ a workflow that cannot be run locally; it is not claimed as a local pass.
 
 | Position statement
 | pass
-| `cargo test -p eikogram-postscript --test documentation`
+| `cargo test -p eikogram-ps --test documentation`
 
 | Token-stream parity with the Ruby lexer
 | pass
-| `cargo test -p eikogram-postscript --test parity`
+| `cargo test -p eikogram-ps --test parity`
 
 | DSC header parity
 | pass
-| `cargo test -p eikogram-postscript --test dsc_parity`
+| `cargo test -p eikogram-ps --test dsc_parity`
 
 | Operator vocabulary coverage
 | pass
-| `cargo test -p eikogram-postscript --test vocabulary_coverage`
+| `cargo test -p eikogram-ps --test vocabulary_coverage`
 
 | Canonical literal serialization
 | pass
-| `cargo test -p eikogram-postscript --test serialize_vectors`
+| `cargo test -p eikogram-ps --test serialize_vectors`
 
 | C ABI (tokens and DSC headers)
 | pass
-| `cargo test -p eikogram-postscript-ffi --test abi`
+| `cargo test -p eikogram-ps-ffi --test abi`
 
 | Fuzzing with nightly limits and regression replay
 | CI only
@@ -93,7 +93,7 @@ a workflow that cannot be run locally; it is not claimed as a local pass.
 
 | Performance and memory gates
 | pass
-| `cargo test -p eikogram-postscript --test memory` (`.github/workflows/perf.yml` is CI only)
+| `cargo test -p eikogram-ps --test memory` (`.github/workflows/perf.yml` is CI only)
 
 | OS and architecture qualification matrix
 | CI only

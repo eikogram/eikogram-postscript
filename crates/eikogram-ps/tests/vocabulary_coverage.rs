@@ -1,4 +1,4 @@
-use eikogram_postscript::vocabulary;
+use eikogram_ps::vocabulary;
 use std::collections::BTreeSet;
 
 #[test]

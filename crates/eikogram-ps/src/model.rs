@@ -381,7 +381,7 @@ impl Page {
 pub fn page_header(width: f64, height: f64) -> Header {
     Header {
         bounding_box: Some([0.0, 0.0, width, height]),
-        creator: Some(format!("eikogram-postscript {}", env!("CARGO_PKG_VERSION")).into_bytes()),
+        creator: Some(format!("eikogram-ps {}", env!("CARGO_PKG_VERSION")).into_bytes()),
         language_level: Some("3".to_string()),
         ..Header::default()
     }

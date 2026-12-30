@@ -39,7 +39,7 @@ jobs:
               cargo fmt --all -- --check
               cargo clippy --workspace --all-targets --target x86_64-unknown-linux-musl -- -D warnings
               cargo test --workspace --target x86_64-unknown-linux-musl
-              cargo build -p eikogram-postscript-ffi --target x86_64-unknown-linux-musl
+              cargo build -p eikogram-ps-ffi --target x86_64-unknown-linux-musl
             '
       - uses: dtolnay/rust-toolchain@stable
         if: matrix.target != 'x86_64-unknown-linux-musl'
@@ -55,7 +55,7 @@ jobs:
         if: matrix.target != 'x86_64-unknown-linux-musl'
       - name: Build C shared and static libraries
         if: matrix.target != 'x86_64-unknown-linux-musl'
-        run: cargo build -p eikogram-postscript-ffi --target ${{ matrix.target }}
+        run: cargo build -p eikogram-ps-ffi --target ${{ matrix.target }}
 
   vocabulary:
     name: vocabulary export matches the pinned Ruby gem
@@ -77,7 +77,7 @@ jobs:
           git clone --quiet --filter=blob:none --no-checkout "https://github.com/$repository" "$RUNNER_TEMP/upstream"
           git -C "$RUNNER_TEMP/upstream" merge-base --is-ancestor "$pin" origin/main
       - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test -p eikogram-postscript --test vocabulary_coverage -- --nocapture
+      - run: cargo test -p eikogram-ps --test vocabulary_coverage -- --nocapture
 
   msrv:
     name: MSRV / Rust 1.85
@@ -89,8 +89,8 @@ jobs:
       - uses: dtolnay/rust-toolchain@1.85
       - run: cargo build --workspace
       - run: cargo test --workspace
-      - run: cargo test -p eikogram-postscript --features gradients
-      - run: cargo build -p eikogram-postscript-ffi
+      - run: cargo test -p eikogram-ps --features gradients
+      - run: cargo build -p eikogram-ps-ffi
 
   gradients:
     name: gradients feature
@@ -108,8 +108,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: dtolnay/rust-toolchain@stable
-      # Packages and verifies the one published crate (eikogram-postscript).
-      # eikogram-postscript-ffi is publish = false: it is C ABI glue for the
-      # postscript gem binding, not a crate for crates.io.
+      # Packages and verifies the one published crate (eikogram-ps).
+      # eikogram-ps-ffi is publish = false: it is C ABI glue for the
+      # eikogram-ps gem binding, not a crate for crates.io.
       # No --locked: Cargo.lock is gitignored, so a fresh checkout has none.
-      - run: cargo package -p eikogram-postscript
+      - run: cargo package -p eikogram-ps

@@ -1,4 +1,4 @@
-use eikogram_postscript::{tokenize, Document, Op, Page, ParseError};
+use eikogram_ps::{tokenize, Document, Op, Page, ParseError};
 
 fn unsupported(keyword: &str) -> Op {
     Op::Unsupported {

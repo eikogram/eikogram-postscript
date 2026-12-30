@@ -1,4 +1,4 @@
-use eikogram_postscript::{Document, Op, Page, ParseError};
+use eikogram_ps::{Document, Op, Page, ParseError};
 
 #[test]
 fn stray_closing_braces_report_their_location() {

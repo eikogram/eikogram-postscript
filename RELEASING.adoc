@@ -1,8 +1,8 @@
-= Releasing postscript-rs
+= Releasing eikogram-ps
 
 == Release artifacts
 
-`.github/workflows/artifacts.yml` builds `eikogram-postscript-ffi` in release mode
+`.github/workflows/artifacts.yml` builds `eikogram-ps-ffi` in release mode
 on the same six targets as `ci.yml`:
 
 * `x86_64-unknown-linux-gnu`
@@ -13,15 +13,15 @@ on the same six targets as `ci.yml`:
 * `x86_64-pc-windows-msvc`
 
 Each target becomes one archive,
-`postscript-rs-<version>-<target>.tar.gz` (`.zip` on Windows):
+`eikogram-ps-<version>-<target>.tar.gz` (`.zip` on Windows):
 
 ----
-postscript-rs-<version>-<target>/
+eikogram-ps-<version>-<target>/
   lib/       shared and static library
-             (libeikogram_postscript_ffi.so|.dylib +
-              libeikogram_postscript_ffi.a, or eikogram_postscript_ffi.dll
-              + eikogram_postscript_ffi.dll.lib import library
-              + eikogram_postscript_ffi.lib static library on Windows)
+             (libeikogram_ps_ffi.so|.dylib +
+              libeikogram_ps_ffi.a, or eikogram_ps_ffi.dll
+              + eikogram_ps_ffi.dll.lib import library
+              + eikogram_ps_ffi.lib static library on Windows)
   include/postscript_rs.h
   LICENSE.txt
   README.adoc
@@ -41,7 +41,7 @@ The workflow never publishes to crates.io.
 
 Run the workflow by hand (Actions -> artifacts -> Run workflow, or
 `gh workflow run artifacts.yml --ref <branch>`). It uploads the archives and
-`SHA256SUMS` as workflow artifacts only, named `postscript-rs-<version>`,
+`SHA256SUMS` as workflow artifacts only, named `eikogram-ps-<version>`,
 and creates no release. A pull request that changes `artifacts.yml` runs it
 the same way.
 
@@ -53,11 +53,11 @@ the same way.
   workspace version, or the workflow stops:
 +
 ----
-git tag -a v0.1.0 -m "postscript-rs 0.1.0"
+git tag -a v0.1.0 -m "eikogram-ps 0.1.0"
 git push origin v0.1.0
 ----
 . The tag run builds every target, writes `SHA256SUMS` and attaches it,
-  the six archives and their `.sha256` files to a *draft* GitHub release named `postscript-rs v0.1.0`
+  the six archives and their `.sha256` files to a *draft* GitHub release named `eikogram-ps v0.1.0`
   with generated notes. Re-running the workflow on the same tag replaces
   the attached files.
 . Open the draft under Releases, check the assets and edit the notes.

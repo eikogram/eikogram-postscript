@@ -12,7 +12,7 @@ fn crate_dir() -> &'static Path {
 
 #[test]
 fn workflow_selects_and_builds_the_real_package() {
-    assert_eq!(PACKAGE, "eikogram-postscript-ffi");
+    assert_eq!(PACKAGE, "eikogram-ps-ffi");
     assert!(WORKFLOW.contains(&format!("select(.name == \"{PACKAGE}\")")));
     assert!(WORKFLOW.contains(&format!("cargo build --release -p {PACKAGE} --target")));
     assert!(
