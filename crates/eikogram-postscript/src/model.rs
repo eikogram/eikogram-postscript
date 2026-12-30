@@ -18,10 +18,10 @@
 //! This module knows PostScript operators only; it carries no eikogram
 //! concepts. The projection lives in [`crate::eikogram`].
 
-use eikogram_postscript_core::dsc::Header;
-use eikogram_postscript_core::lexer::{tokenize_program, ProgramError};
-use eikogram_postscript_core::serialize::emit_string;
-use eikogram_postscript_core::{LexError, Token, TokenKind};
+use crate::dsc::Header;
+use crate::lexer::{tokenize_program, ProgramError};
+use crate::serialize::emit_string;
+use crate::{LexError, Token, TokenKind};
 
 /// An error parsing PostScript program text or inline data.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
@@ -379,12 +379,12 @@ impl Page {
 /// The module-level DSC header for a document with the given dimensions.
 #[must_use]
 pub fn page_header(width: f64, height: f64) -> Header {
-    let mut header = Header::default();
-    header.bounding_box = Some([0.0, 0.0, width, height]);
-    header.creator =
-        Some(format!("eikogram-postscript {}", env!("CARGO_PKG_VERSION")).into_bytes());
-    header.language_level = Some("3".to_string());
-    header
+    Header {
+        bounding_box: Some([0.0, 0.0, width, height]),
+        creator: Some(format!("eikogram-postscript {}", env!("CARGO_PKG_VERSION")).into_bytes()),
+        language_level: Some("3".to_string()),
+        ..Header::default()
+    }
 }
 
 // ---------------------------------------------------------------------------

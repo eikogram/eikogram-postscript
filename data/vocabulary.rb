@@ -46,8 +46,8 @@ levels.each do |name, level|
   abort "Missing or invalid level for #{name}" unless [1, 2, 3].include?(level)
 end
 export = "#{JSON.pretty_generate(levels)}\n"
-# The core crate embeds its own copy so `cargo package` can ship it.
-destinations = %w[data/operators.json crates/eikogram-postscript-core/data/operators.json]
+# The eikogram-postscript crate embeds its own copy so `cargo package` can ship it.
+destinations = %w[data/operators.json crates/eikogram-postscript/data/operators.json]
 destinations.each do |relative|
   destination = File.expand_path(relative, File.dirname(__dir__))
   if mode == '--write'

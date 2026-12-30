@@ -12,7 +12,7 @@ Regenerate from the pinned commit with Ruby's standard library (no gems):
 ----
 ruby data/vocabulary.rb --write
 ruby data/vocabulary.rb --check
-cargo test --test vocabulary_coverage -- --nocapture
+cargo test -p eikogram-postscript --test vocabulary_coverage -- --nocapture
 ----
 
 The script downloads both source files from the pinned GitHub commit. To work
@@ -30,9 +30,9 @@ commit in `upstream.yml`, then run the write and check commands above. Do not
 edit `operators.json` by hand.
 
 The script writes the export twice, byte for byte: `data/operators.json` and
-`crates/eikogram-postscript-core/data/operators.json`, the copy the core crate
-packages. `--check` compares both. CI runs `--check` and the coverage test in
-the `vocabulary` job.
+`crates/eikogram-postscript/data/operators.json`, the copy the
+`eikogram-postscript` crate packages. `--check` compares both. CI runs
+`--check` and the coverage test in the `vocabulary` job.
 
 Rust embeds the export using `include_str!`. Its reader accepts the canonical
 one-entry-per-line JSON produced by the script: unescaped printable ASCII

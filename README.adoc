@@ -7,12 +7,14 @@ structure.
 
 == Crates
 
-* `eikogram-postscript-core` — tokenizer/parser producing the token stream the
-  gem's AST builder consumes (parity gate: byte-for-byte token-stream
-  equality with the Ruby lexer across the postscript spec corpus)
-* `eikogram-postscript-ffi` — C ABI surface for the postscript gem's binding
-* `eikogram-postscript` — the published face of the engine, built on
-  `eikogram-postscript-core`
+* `eikogram-postscript` — the published crate: the tokenizer/parser producing
+  the token stream the gem's AST builder consumes (parity gate: byte-for-byte
+  token-stream equality with the Ruby lexer across the postscript spec
+  corpus), the DSC header parser, the operator vocabulary lookup, the canonical
+  literal serializer, the typed page model and its Eikogram Drawing Model
+  projection
+* `eikogram-postscript-ffi` — unpublished C ABI surface for the postscript
+  gem's binding, built on `eikogram-postscript`
 
 == Position
 
@@ -63,19 +65,19 @@ oracle pin forward, so the Ruby lexer can stop being the fallback.
 
 | Token-stream parity with the Ruby lexer
 | done
-| `cargo test -p eikogram-postscript-core --test parity -- --nocapture` prints `token parity: N/M`
+| `cargo test -p eikogram-postscript --test parity -- --nocapture` prints `token parity: N/M`
 
 | DSC header parity
 | done
-| `cargo test -p eikogram-postscript-core --test dsc_parity -- --nocapture` prints `DSC parity: N/M`
+| `cargo test -p eikogram-postscript --test dsc_parity -- --nocapture` prints `DSC parity: N/M`
 
 | Operator vocabulary coverage
 | done
-| `cargo test -p eikogram-postscript-core --test vocabulary_coverage -- --nocapture` prints `operator coverage: N/M`
+| `cargo test -p eikogram-postscript --test vocabulary_coverage -- --nocapture` prints `operator coverage: N/M`
 
 | Canonical literal serialization
 | done
-| `cargo test -p eikogram-postscript-core --test serialize_vectors`
+| `cargo test -p eikogram-postscript --test serialize_vectors`
 
 | C ABI (tokens and DSC headers)
 | done
@@ -91,7 +93,7 @@ oracle pin forward, so the Ruby lexer can stop being the fallback.
 
 | Performance and memory gates
 | done
-| `.github/workflows/perf.yml`, `cargo test -p eikogram-postscript-core --test memory`
+| `.github/workflows/perf.yml`, `cargo test -p eikogram-postscript --test memory`
 
 | OS and architecture qualification matrix
 | done
@@ -105,7 +107,7 @@ oracle pin forward, so the Ruby lexer can stop being the fallback.
 === Coverage parity
 
 Matched/total counters against the Ruby oracle, checked by
-`cargo test -p eikogram-postscript-core --test coverage_table`. Editing a
+`cargo test -p eikogram-postscript --test coverage_table`. Editing a
 number here without changing the corpus makes that test fail.
 
 [cols="2,1,3",options="header"]
@@ -122,7 +124,7 @@ number here without changing the corpus makes that test fail.
 
 === Canonical serialization
 
-Literal serialization in `eikogram-postscript-core` matches the vectors produced
+Literal serialization in `eikogram-postscript` matches the vectors produced
 by Ruby (`ruby_literal_vectors` in `serialize_vectors`), and the token
 writer keeps source spellings. The program-level `Serializer` stays in
 the gem, as described in the Position section: this workspace does not
@@ -232,7 +234,7 @@ cargo test --test parity
 
 It prints `token parity: N/M`, where M counts input fixtures and N counts
 exactly matching streams or errors. Allowlisted mismatches remain in M but
-not N. `crates/eikogram-postscript-core/tests/fixtures/allowlist.tsv` lists each known
+not N. `crates/eikogram-postscript/tests/fixtures/allowlist.tsv` lists each known
 divergence and its reason. Unlisted mismatches, missing or orphan goldens,
 missing allowlisted fixtures, and stale allowlist entries fail the test.
 Every fixture currently matches, so the allowlist is empty. No lexer behavior
@@ -254,7 +256,7 @@ The generator copies every PS/EPS input from the pinned gem's
 `spec/fixtures/` into `tests/fixtures/upstream/`, records provenance in
 `tests/fixtures/upstream.yml`, and generates adjacent `.ps.json`/`.eps.json`
 goldens for upstream and `focused/` inputs. Paths here are relative to
-`crates/eikogram-postscript-core/`. Focused cases cover names, numbers, delimiters,
+`crates/eikogram-postscript/`. Focused cases cover names, numbers, delimiters,
 byte positions, strings and escapes, hex strings, comments/DSC, and errors.
 Golden JSON has fixed key order and compact formatting: token records store
 `type`, `value` (an array of bytes, preserving non-UTF-8 decoded strings),
@@ -268,8 +270,8 @@ Run the Criterion benchmarks and allocation gate with:
 
 [source,sh]
 ----
-cargo bench -p eikogram-postscript-core --bench tokenize -- --noplot
-cargo test -p eikogram-postscript-core --test memory -- --nocapture
+cargo bench -p eikogram-postscript --bench tokenize -- --noplot
+cargo test -p eikogram-postscript --test memory -- --nocapture
 ----
 
 The benchmark uses the committed parity corpus: `01_paths.ps` (802 bytes),
@@ -353,7 +355,7 @@ Ruby oracle as described above, then run from this repository with Ruby 3.4.8:
 BUNDLE_GEMFILE=scripts/ruby_tokens.gemfile bundle exec ruby - <<'RUBY'
 require "benchmark"
 require "postscript"
-root = "crates/eikogram-postscript-core/tests/fixtures/upstream/ps2svg"
+root = "crates/eikogram-postscript/tests/fixtures/upstream/ps2svg"
 medium = File.binread("#{root}/file.ps")
 inputs = {
   "small" => File.binread("#{root}/new_tests/01_paths.ps"),

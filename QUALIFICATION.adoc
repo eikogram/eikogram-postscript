@@ -12,15 +12,15 @@ to each number; a count by itself goes stale.
 
 | token parity
 | token parity: 50/50
-| `cargo test -p eikogram-postscript-core --test parity -- --nocapture`
+| `cargo test -p eikogram-postscript --test parity -- --nocapture`
 
 | DSC parity
 | DSC parity: 49/50
-| `cargo test -p eikogram-postscript-core --test dsc_parity -- --nocapture`
+| `cargo test -p eikogram-postscript --test dsc_parity -- --nocapture`
 
 | operator coverage
 | operator coverage: 313/313
-| `cargo test -p eikogram-postscript-core --test vocabulary_coverage -- --nocapture`
+| `cargo test -p eikogram-postscript --test vocabulary_coverage -- --nocapture`
 |===
 
 The one DSC miss is a known divergence:
@@ -46,7 +46,7 @@ previously named claricle/postscript, so this is checked rather than assumed.
 | `git rev-list --count 23a6a5903c7a50eb7783083c977a897198bafc0f..origin/main`
 
 | `b066316aa09d9f3528711f41e86a206281db060b`
-| `scripts/ruby_tokens.gemfile`, `scripts/ruby_tokens.gemfile.lock`, `crates/eikogram-postscript-core/tests/fixtures/upstream.yml`, `serialize.json`
+| `scripts/ruby_tokens.gemfile`, `scripts/ruby_tokens.gemfile.lock`, `crates/eikogram-postscript/tests/fixtures/upstream.yml`, `serialize.json`
 | `git rev-list --count b066316aa09d9f3528711f41e86a206281db060b..origin/main`
 |===
 
@@ -61,23 +61,23 @@ a workflow that cannot be run locally; it is not claimed as a local pass.
 
 | Position statement
 | pass
-| `cargo test -p eikogram-postscript-core --test documentation`
+| `cargo test -p eikogram-postscript --test documentation`
 
 | Token-stream parity with the Ruby lexer
 | pass
-| `cargo test -p eikogram-postscript-core --test parity`
+| `cargo test -p eikogram-postscript --test parity`
 
 | DSC header parity
 | pass
-| `cargo test -p eikogram-postscript-core --test dsc_parity`
+| `cargo test -p eikogram-postscript --test dsc_parity`
 
 | Operator vocabulary coverage
 | pass
-| `cargo test -p eikogram-postscript-core --test vocabulary_coverage`
+| `cargo test -p eikogram-postscript --test vocabulary_coverage`
 
 | Canonical literal serialization
 | pass
-| `cargo test -p eikogram-postscript-core --test serialize_vectors`
+| `cargo test -p eikogram-postscript --test serialize_vectors`
 
 | C ABI (tokens and DSC headers)
 | pass
@@ -93,7 +93,7 @@ a workflow that cannot be run locally; it is not claimed as a local pass.
 
 | Performance and memory gates
 | pass
-| `cargo test -p eikogram-postscript-core --test memory` (`.github/workflows/perf.yml` is CI only)
+| `cargo test -p eikogram-postscript --test memory` (`.github/workflows/perf.yml` is CI only)
 
 | OS and architecture qualification matrix
 | CI only

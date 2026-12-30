@@ -90,13 +90,13 @@
 use std::collections::{HashMap, HashSet};
 use std::f64::consts::{FRAC_PI_2, TAU};
 
+use crate::dsc::Header;
 use ::eikogram::{
     Arrangement, BaselineMode, Canvas, ClipDef, ClipShape, Color, CoordJoin, Dash, Draw, DrawBody,
     Drawing, Fill, FillStyle, FromDrawing, Item, LineCap, LineJoin, LossReport, Matrix, PathDraw,
     PathGeometry, PathPaint, Preamble, Segment, ShapeKind, Stroke, TextAnchor, TextDraw, ToDrawing,
     Width,
 };
-use eikogram_postscript_core::dsc::Header;
 
 use crate::model::{page_header, Document, Op, Page};
 

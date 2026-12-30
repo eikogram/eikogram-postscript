@@ -1,17 +1,17 @@
 #[test]
 fn readme_lists_every_published_crate() {
     let readme = include_str!("../../../README.adoc");
-    for name in [
-        "eikogram-postscript-core",
-        "eikogram-postscript-ffi",
-        "eikogram-postscript",
-    ] {
+    for name in ["eikogram-postscript", "eikogram-postscript-ffi"] {
         let item = format!("* `{name}`");
         assert!(
             readme.lines().any(|line| line.starts_with(&item)),
             "the README Crates list must include {name}"
         );
     }
+    assert!(
+        !readme.contains("eikogram-postscript-core"),
+        "the README must not name the folded-away eikogram-postscript-core crate"
+    );
 }
 
 #[test]
@@ -65,11 +65,7 @@ fn readme_links_to_data_regeneration_instructions() {
 #[test]
 fn readme_lists_all_workspace_crates() {
     let readme = include_str!("../../../README.adoc");
-    for name in [
-        "eikogram-postscript-core",
-        "eikogram-postscript-ffi",
-        "eikogram-postscript",
-    ] {
+    for name in ["eikogram-postscript", "eikogram-postscript-ffi"] {
         let item = format!("* `{}`", name);
         assert!(
             readme.lines().any(|line| line.starts_with(&item)),
@@ -77,6 +73,14 @@ fn readme_lists_all_workspace_crates() {
             name
         );
     }
+    let ffi = readme
+        .lines()
+        .find(|line| line.starts_with("* `eikogram-postscript-ffi`"))
+        .expect("the README Crates list must name eikogram-postscript-ffi");
+    assert!(
+        ffi.contains("unpublished"),
+        "the README must say eikogram-postscript-ffi is unpublished"
+    );
 }
 
 #[test]

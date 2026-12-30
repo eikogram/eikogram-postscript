@@ -1,4 +1,4 @@
-use eikogram_postscript_core::{dsc::Header, tokenize};
+use eikogram_postscript::{dsc::Header, tokenize};
 use std::{
     collections::BTreeMap,
     fs,

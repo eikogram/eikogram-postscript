@@ -9,7 +9,7 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-eikogram-postscript-core = { path = "../crates/eikogram-postscript-core" }
+eikogram-postscript = { path = "../crates/eikogram-postscript" }
 eikogram-postscript-ffi = { path = "../crates/eikogram-postscript-ffi" }
 
 [[bin]]

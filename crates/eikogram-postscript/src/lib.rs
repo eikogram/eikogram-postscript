@@ -1,22 +1,137 @@
+#![cfg_attr(
+    not(test),
+    deny(
+        clippy::panic,
+        clippy::unwrap_used,
+        clippy::expect_used,
+        clippy::indexing_slicing,
+        clippy::arithmetic_side_effects
+    )
+)]
+#![deny(missing_docs)]
+
 //! The eikogram PostScript crate: the published face of the eikogram-postscript
-//! engine, re-exporting the PostScript lexer, the token stream, the
-//! Document Structuring Conventions (DSC) parser, and the serializer.
-//!
-//! On top of the core token stream this crate adds the typed PostScript page
-//! model ([`model`]) and its Eikogram Drawing Model projection
-//! ([`eikogram`], which implements `eikogram::ToDrawing` and
+//! engine. It combines the PostScript tokenizer/parser that produces the token
+//! stream, the Document Structuring Conventions (DSC) header parser, the
+//! operator vocabulary lookup and the canonical literal serializer with the
+//! typed PostScript page model ([`model`]) and its Eikogram Drawing Model
+//! projection ([`eikogram`], which implements `eikogram::ToDrawing` and
 //! `eikogram::FromDrawing` for [`Document`]).
+//!
+//! # Tokenizer and parser
+//!
+//! The tokenizer/parser is the Rust port of the Ruby
+//! `lib/postscript/source/{lexer,ast_builder}.rb` pair.
+//!
+//! PARITY GATE: the native tokenizer replaces the pure-Ruby lexer only when it
+//! reproduces the Ruby lexer's token stream byte-for-byte across the
+//! postscript gem's spec corpus (149 examples) and the postsvg
+//! consumption path. Until then the gem's hand-written lexer is the
+//! fallback (see eikogram/eikogram-postscript-ruby#4).
+//!
+//! # API stability
+//!
+//! The crate follows semantic versioning. Covered: the names, signatures and
+//! documented behaviour of every public module, function, type, field and
+//! variant. [`TokenKind`], [`LexError`],
+//! [`serialize::NonFiniteNumber`], [`dsc::Header`] and [`dsc::DscCounts`]
+//! are `#[non_exhaustive]`: a minor release may add a variant or field, so
+//! match them with a wildcard arm and build them through their constructors
+//! or `Default` rather than with struct literals. [`Token`] stays exhaustive
+//! so callers can build tokens for [`serialize::serialize`].
+//!
+//! ```
+//! use eikogram_postscript::{dsc::Header, LexError, TokenKind};
+//!
+//! let error = LexError::new("unexpected '>'", (1, 2));
+//! assert_eq!(error.source_position, (1, 2));
+//! let mut header = Header::default();
+//! header.title = Some(b"page".to_vec());
+//! let bracket = |kind: TokenKind| match kind {
+//!     TokenKind::ArrayOpen | TokenKind::ArrayClose => true,
+//!     _ => false,
+//! };
+//! assert!(bracket(TokenKind::ArrayOpen));
+//! ```
+//!
+//! An exhaustive match without a wildcard arm does not compile:
+//!
+//! ```compile_fail
+//! use eikogram_postscript::TokenKind;
+//!
+//! fn name(kind: TokenKind) -> &'static str {
+//!     match kind {
+//!         TokenKind::Number => "number",
+//!         TokenKind::Operator => "operator",
+//!         TokenKind::Name => "name",
+//!         TokenKind::ArrayOpen => "array open",
+//!         TokenKind::ArrayClose => "array close",
+//!         TokenKind::ProcOpen => "procedure open",
+//!         TokenKind::ProcClose => "procedure close",
+//!         TokenKind::DictOpen => "dictionary open",
+//!         TokenKind::DictClose => "dictionary close",
+//!         TokenKind::String => "string",
+//!         TokenKind::HexString => "hex string",
+//!         TokenKind::Dsc => "DSC",
+//!     }
+//! }
+//! ```
+//!
+//! Nor does a struct literal for a non-exhaustive struct:
+//!
+//! ```compile_fail
+//! let error = eikogram_postscript::LexError {
+//!     message: String::new(),
+//!     source_position: (0, 0),
+//! };
+//! ```
+//!
+//! Not covered: the exact text of lexer error messages beyond matching the
+//! pinned Ruby lexer, the contents of the embedded operator vocabulary
+//! (it follows the pinned Ruby gem's data), `Debug` output, and items hidden
+//! from the documentation. The C ABI of `eikogram-postscript-ffi` is
+//! versioned on its own and is defined by its generated header.
 
+pub mod dsc;
+// The page model and its projection predate the panic-free lint gate that
+// covers the tokenizer/parser, DSC, serializer and vocabulary modules.
+#[allow(
+    missing_docs,
+    clippy::panic,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects
+)]
 pub mod eikogram;
+pub mod lexer;
+#[allow(
+    missing_docs,
+    clippy::panic,
+    clippy::unwrap_used,
+    clippy::expect_used,
+    clippy::indexing_slicing,
+    clippy::arithmetic_side_effects
+)]
 pub mod model;
-
-pub use eikogram_postscript_core::*;
+pub mod serialize;
+pub mod token;
+pub mod vocabulary;
 
 pub use crate::eikogram::{
     document_to_drawing, document_to_postscript, drawing_to_document, drawing_to_postscript,
     page_to_drawing, postscript_to_drawing, LoweredDocument, ProjectedDrawing,
 };
 pub use crate::model::{Document, Op, Page, ParseError};
+pub use lexer::{tokenize, LexError};
+pub use token::{Token, TokenKind};
+
+#[cfg(test)]
+extern crate self as eikogram_postscript;
+
+#[cfg(test)]
+#[path = "../../../fuzz/replay.rs"]
+mod fuzz_replay;
 
 #[cfg(test)]
 mod tests {

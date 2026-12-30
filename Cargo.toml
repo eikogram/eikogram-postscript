@@ -2,7 +2,6 @@
 resolver = "2"
 exclude = ["fuzz"]
 members = [
-    "crates/eikogram-postscript-core",
     "crates/eikogram-postscript-ffi",
     "crates/eikogram-postscript",
 ]
