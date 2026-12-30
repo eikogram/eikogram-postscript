@@ -2,7 +2,7 @@
 set -eu
 
 cd "$(git rev-parse --show-toplevel)"
-fixtures=crates/eikogram-postscript/tests/fixtures
+fixtures=crates/eikogram-ps/tests/fixtures
 checkout=$(mktemp -d)
 trap 'rm -rf "$checkout"' EXIT
 

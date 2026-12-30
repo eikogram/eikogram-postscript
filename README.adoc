@@ -1,20 +1,20 @@
-= eikogram-postscript
+= eikogram-ps
 
 Rust workspace for the PostScript parser — the native core for the
-https://github.com/eikogram/eikogram-postscript-ruby[postscript] gem, mirroring the
+https://github.com/eikogram/eikogram-ps-ruby[eikogram-ps] gem, mirroring the
 https://github.com/parsanol/parsanol-rs[parsanol rust/ruby pair]
 structure.
 
 == Crates
 
-* `eikogram-postscript` — the published crate: the tokenizer/parser producing
+* `eikogram-ps` — the published crate: the tokenizer/parser producing
   the token stream the gem's AST builder consumes (parity gate: byte-for-byte
-  token-stream equality with the Ruby lexer across the postscript spec
+  token-stream equality with the Ruby lexer across the eikogram-ps spec
   corpus), the DSC header parser, the operator vocabulary lookup, the canonical
   literal serializer, the typed page model and its Eikogram Drawing Model
   projection
-* `eikogram-postscript-ffi` — unpublished C ABI surface for the postscript
-  gem's binding, built on `eikogram-postscript`
+* `eikogram-ps-ffi` — unpublished C ABI surface for the eikogram-ps
+  gem's binding, built on `eikogram-ps`
 
 == Features
 
@@ -27,10 +27,10 @@ structure.
 
 == Position
 
-This workspace relates to the postscript gem the way emf-rs relates to
+This workspace relates to the eikogram-ps gem the way emf-rs relates to
 the emf gem: it is the native core, and the gem stays the product.
 
-eikogram-postscript owns the tokenizer, the DSC header parsing, the operator
+eikogram-ps owns the tokenizer, the DSC header parsing, the operator
 vocabulary lookup, and the C ABI that the gem binds to.
 
 The gem keeps everything above the token stream in Ruby: `AstBuilder`,
@@ -47,12 +47,12 @@ See link:data/README.adoc[the data README] for instructions to regenerate `data/
 
 The parsanol `engine: :native` path in the gem is a separate thing. It
 runs the gem's grammar through parsanol's own native engine and does
-not use this workspace. eikogram-postscript is not part of that path and does
+not use this workspace. eikogram-ps is not part of that path and does
 not replace it.
 
 == Plan
 
-https://github.com/eikogram/eikogram-postscript/issues/1[eikogram/eikogram-postscript#1]
+https://github.com/eikogram/eikogram-ps/issues/1[eikogram/eikogram-ps#1]
 tracks the roadmap for this repo: the
 position statement, coverage parity with the Ruby lexer, fuzzing, and
 qualification. The SOTA items are eikogram/eikogram.github.io#28, #29,
@@ -74,23 +74,23 @@ oracle pin forward, so the Ruby lexer can stop being the fallback.
 
 | Token-stream parity with the Ruby lexer
 | done
-| `cargo test -p eikogram-postscript --test parity -- --nocapture` prints `token parity: N/M`
+| `cargo test -p eikogram-ps --test parity -- --nocapture` prints `token parity: N/M`
 
 | DSC header parity
 | done
-| `cargo test -p eikogram-postscript --test dsc_parity -- --nocapture` prints `DSC parity: N/M`
+| `cargo test -p eikogram-ps --test dsc_parity -- --nocapture` prints `DSC parity: N/M`
 
 | Operator vocabulary coverage
 | done
-| `cargo test -p eikogram-postscript --test vocabulary_coverage -- --nocapture` prints `operator coverage: N/M`
+| `cargo test -p eikogram-ps --test vocabulary_coverage -- --nocapture` prints `operator coverage: N/M`
 
 | Canonical literal serialization
 | done
-| `cargo test -p eikogram-postscript --test serialize_vectors`
+| `cargo test -p eikogram-ps --test serialize_vectors`
 
 | C ABI (tokens and DSC headers)
 | done
-| `cargo test -p eikogram-postscript-ffi --test abi`
+| `cargo test -p eikogram-ps-ffi --test abi`
 
 | Fuzzing with nightly limits and regression replay
 | done
@@ -102,7 +102,7 @@ oracle pin forward, so the Ruby lexer can stop being the fallback.
 
 | Performance and memory gates
 | done
-| `.github/workflows/perf.yml`, `cargo test -p eikogram-postscript --test memory`
+| `.github/workflows/perf.yml`, `cargo test -p eikogram-ps --test memory`
 
 | OS and architecture qualification matrix
 | done
@@ -116,7 +116,7 @@ oracle pin forward, so the Ruby lexer can stop being the fallback.
 === Coverage parity
 
 Matched/total counters against the Ruby oracle, checked by
-`cargo test -p eikogram-postscript --test coverage_table`. Editing a
+`cargo test -p eikogram-ps --test coverage_table`. Editing a
 number here without changing the corpus makes that test fail.
 
 [cols="2,1,3",options="header"]
@@ -133,7 +133,7 @@ number here without changing the corpus makes that test fail.
 
 === Canonical serialization
 
-Literal serialization in `eikogram-postscript` matches the vectors produced
+Literal serialization in `eikogram-ps` matches the vectors produced
 by Ruby (`ruby_literal_vectors` in `serialize_vectors`), and the token
 writer keeps source spellings. The program-level `Serializer` stays in
 the gem, as described in the Position section: this workspace does not
@@ -146,8 +146,8 @@ See link:CHANGELOG.adoc[the changelog] for what has landed so far.
 
 == C ABI: tokens and DSC headers
 
-Build with `cargo build -p eikogram-postscript-ffi` and include
-`crates/eikogram-postscript-ffi/include/postscript_rs.h` in C/C++ consumers.
+Build with `cargo build -p eikogram-ps-ffi` and include
+`crates/eikogram-ps-ffi/include/postscript_rs.h` in C/C++ consumers.
 Pass UTF-8 source bytes and their length to `postscript_rs_tokenize`, then
 check `postscript_rs_result_status`. A successful result can be passed to
 `postscript_rs_header` to extract a document header using the core's
@@ -173,7 +173,7 @@ sentinels documented in the generated C header.
 
 The stable CI qualification matrix runs the workspace tests (including offline
 token/DSC parity and C ABI/header checks), formatting and Clippy, and builds
-`eikogram-postscript-ffi` as both a shared library (`cdylib`) and a static library
+`eikogram-ps-ffi` as both a shared library (`cdylib`) and a static library
 (`staticlib`) on every target below. Each test executable runs on the listed
 runner; these are not compile-only checks.
 
@@ -196,17 +196,17 @@ job does not qualify fully static executables.
 
 == Releases
 
-`.github/workflows/artifacts.yml` builds `eikogram-postscript-ffi` in release
+`.github/workflows/artifacts.yml` builds `eikogram-ps-ffi` in release
 mode for the six targets above and packs each one as
-`postscript-rs-<version>-<target>.tar.gz` (`.zip` for
+`eikogram-ps-<version>-<target>.tar.gz` (`.zip` for
 `x86_64-pc-windows-msvc`):
 
 ----
-postscript-rs-<version>-<target>/
+eikogram-ps-<version>-<target>/
   lib/                     shared and static library:
-                           libeikogram_postscript_ffi.so + .a (Linux),
-                           libeikogram_postscript_ffi.dylib + .a (macOS),
-                           eikogram_postscript_ffi.dll + .dll.lib import
+                           libeikogram_ps_ffi.so + .a (Linux),
+                           libeikogram_ps_ffi.dylib + .a (macOS),
+                           eikogram_ps_ffi.dll + .dll.lib import
                            library + .lib static library (Windows)
   include/postscript_rs.h
   LICENSE.txt
@@ -243,7 +243,7 @@ cargo test --test parity
 
 It prints `token parity: N/M`, where M counts input fixtures and N counts
 exactly matching streams or errors. Allowlisted mismatches remain in M but
-not N. `crates/eikogram-postscript/tests/fixtures/allowlist.tsv` lists each known
+not N. `crates/eikogram-ps/tests/fixtures/allowlist.tsv` lists each known
 divergence and its reason. Unlisted mismatches, missing or orphan goldens,
 missing allowlisted fixtures, and stale allowlist entries fail the test.
 Every fixture currently matches, so the allowlist is empty. No lexer behavior
@@ -265,7 +265,7 @@ The generator copies every PS/EPS input from the pinned gem's
 `spec/fixtures/` into `tests/fixtures/upstream/`, records provenance in
 `tests/fixtures/upstream.yml`, and generates adjacent `.ps.json`/`.eps.json`
 goldens for upstream and `focused/` inputs. Paths here are relative to
-`crates/eikogram-postscript/`. Focused cases cover names, numbers, delimiters,
+`crates/eikogram-ps/`. Focused cases cover names, numbers, delimiters,
 byte positions, strings and escapes, hex strings, comments/DSC, and errors.
 Golden JSON has fixed key order and compact formatting: token records store
 `type`, `value` (an array of bytes, preserving non-UTF-8 decoded strings),
@@ -279,8 +279,8 @@ Run the Criterion benchmarks and allocation gate with:
 
 [source,sh]
 ----
-cargo bench -p eikogram-postscript --bench tokenize -- --noplot
-cargo test -p eikogram-postscript --test memory -- --nocapture
+cargo bench -p eikogram-ps --bench tokenize -- --noplot
+cargo test -p eikogram-ps --test memory -- --nocapture
 ----
 
 The benchmark uses the committed parity corpus: `01_paths.ps` (802 bytes),
@@ -364,7 +364,7 @@ Ruby oracle as described above, then run from this repository with Ruby 3.4.8:
 BUNDLE_GEMFILE=scripts/ruby_tokens.gemfile bundle exec ruby - <<'RUBY'
 require "benchmark"
 require "postscript"
-root = "crates/eikogram-postscript/tests/fixtures/upstream/ps2svg"
+root = "crates/eikogram-ps/tests/fixtures/upstream/ps2svg"
 medium = File.binread("#{root}/file.ps")
 inputs = {
   "small" => File.binread("#{root}/new_tests/01_paths.ps"),

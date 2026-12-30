@@ -1,7 +1,7 @@
 [package]
-name = "eikogram-postscript"
+name = "eikogram-ps"
 description = "The eikogram PostScript crate: the tokenizer/parser, DSC header parser, operator vocabulary, canonical literal serializer, page model and Eikogram Drawing Model projection"
-version = "0.1.3"
+version = "0.1.4"
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
@@ -11,7 +11,7 @@ homepage.workspace = true
 readme.workspace = true
 keywords.workspace = true
 categories.workspace = true
-documentation = "https://docs.rs/eikogram-postscript"
+documentation = "https://docs.rs/eikogram-ps"
 # The two tests/fixtures files are kept only because benches/tokenize.rs include_str!s them.
 include = ["src/**", "data/**", "benches/**", "tests/fixtures/upstream/ps2svg/file.ps", "tests/fixtures/upstream/ps2svg/new_tests/01_paths.ps"]
 

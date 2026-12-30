@@ -2,8 +2,8 @@
 resolver = "2"
 exclude = ["fuzz"]
 members = [
-    "crates/eikogram-postscript-ffi",
-    "crates/eikogram-postscript",
+    "crates/eikogram-ps-ffi",
+    "crates/eikogram-ps",
 ]
 
 [workspace.package]
@@ -12,8 +12,8 @@ edition = "2021"
 rust-version = "1.85"
 authors = ["Ribose Inc. <open.source@ribose.com>"]
 license = "BSD-2-Clause"
-repository = "https://github.com/eikogram/eikogram-postscript"
-homepage = "https://github.com/eikogram/eikogram-postscript"
+repository = "https://github.com/eikogram/eikogram-ps"
+homepage = "https://github.com/eikogram/eikogram-ps"
 readme = "README.adoc"
 keywords = ["postscript", "tokenizer", "parser", "lexer", "ffi"]
 categories = ["parser-implementations", "text-processing"]

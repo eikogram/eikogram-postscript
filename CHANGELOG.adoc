@@ -1,9 +1,18 @@
 = Changelog
-:repo: https://github.com/eikogram/eikogram-postscript
+:repo: https://github.com/eikogram/eikogram-ps
 
 All notable changes to this workspace are recorded here. The work is tracked
 in link:{repo}/issues/1[#1] (SOTA roadmap: position statement, coverage parity,
 fuzzing, qualification).
+
+== 0.1.4
+
+* Rename the crate and repository from `eikogram-postscript` to `eikogram-ps`:
+  the published crate is `eikogram-ps` (library `eikogram_ps`, documentation at
+  https://docs.rs/eikogram-ps) and the internal FFI crate is `eikogram-ps-ffi`
+  (library `eikogram_ps_ffi`). The C ABI symbols (`postscript_rs_*`) and the
+  generated header (`postscript_rs.h`) keep their names. The generated
+  `%%Creator` line now names `eikogram-ps`.
 
 == 0.1.3
 

@@ -1,7 +1,7 @@
 #[test]
 fn readme_lists_every_published_crate() {
     let readme = include_str!("../../../README.adoc");
-    for name in ["eikogram-postscript", "eikogram-postscript-ffi"] {
+    for name in ["eikogram-ps", "eikogram-ps-ffi"] {
         let item = format!("* `{name}`");
         assert!(
             readme.lines().any(|line| line.starts_with(&item)),
@@ -9,8 +9,8 @@ fn readme_lists_every_published_crate() {
         );
     }
     assert!(
-        !readme.contains("eikogram-postscript-core"),
-        "the README must not name the folded-away eikogram-postscript-core crate"
+        !readme.contains("eikogram-ps-core"),
+        "the README must not name the folded-away eikogram-ps-core crate"
     );
 }
 
@@ -65,7 +65,7 @@ fn readme_links_to_data_regeneration_instructions() {
 #[test]
 fn readme_lists_all_workspace_crates() {
     let readme = include_str!("../../../README.adoc");
-    for name in ["eikogram-postscript", "eikogram-postscript-ffi"] {
+    for name in ["eikogram-ps", "eikogram-ps-ffi"] {
         let item = format!("* `{}`", name);
         assert!(
             readme.lines().any(|line| line.starts_with(&item)),
@@ -75,11 +75,11 @@ fn readme_lists_all_workspace_crates() {
     }
     let ffi = readme
         .lines()
-        .find(|line| line.starts_with("* `eikogram-postscript-ffi`"))
-        .expect("the README Crates list must name eikogram-postscript-ffi");
+        .find(|line| line.starts_with("* `eikogram-ps-ffi`"))
+        .expect("the README Crates list must name eikogram-ps-ffi");
     assert!(
         ffi.contains("unpublished"),
-        "the README must say eikogram-postscript-ffi is unpublished"
+        "the README must say eikogram-ps-ffi is unpublished"
     );
 }
 
@@ -87,10 +87,8 @@ fn readme_lists_all_workspace_crates() {
 fn readme_plan_links_the_eikogram_issue() {
     let readme = include_str!("../../../README.adoc");
     assert!(
-        readme.contains(
-            "https://github.com/eikogram/eikogram-postscript/issues/1[eikogram/eikogram-postscript#1]"
-        ),
-        "the Plan must link eikogram/eikogram-postscript#1"
+        readme.contains("https://github.com/eikogram/eikogram-ps/issues/1[eikogram/eikogram-ps#1]"),
+        "the Plan must link eikogram/eikogram-ps#1"
     );
     assert!(
         !readme.contains("claricle/postscript-rs#1"),

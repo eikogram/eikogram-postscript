@@ -1,4 +1,4 @@
-use eikogram_postscript::{lexer::tokenize_program, tokenize, LexError, Token};
+use eikogram_ps::{lexer::tokenize_program, tokenize, LexError, Token};
 
 pub fn exercise(bytes: &[u8], check: impl Fn(Result<Vec<Token>, LexError>)) {
     if let Ok(tokens) = tokenize_program(bytes) {

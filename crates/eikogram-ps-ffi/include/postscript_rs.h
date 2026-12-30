@@ -1,4 +1,4 @@
-/* Regenerate from the workspace root: cbindgen --config crates/eikogram-postscript-ffi/cbindgen.toml --crate eikogram-postscript-ffi --output crates/eikogram-postscript-ffi/include/postscript_rs.h */
+/* Regenerate from the workspace root: cbindgen --config crates/eikogram-ps-ffi/cbindgen.toml --crate eikogram-ps-ffi --output crates/eikogram-ps-ffi/include/postscript_rs.h */
 
 #ifndef POSTSCRIPT_RS_H
 #define POSTSCRIPT_RS_H

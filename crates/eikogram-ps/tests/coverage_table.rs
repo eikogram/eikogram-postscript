@@ -5,7 +5,7 @@
 //! on any stale allowlist entry, so the allowlists are exact. Operator and
 //! serializer counters are recomputed here.
 
-use eikogram_postscript::{
+use eikogram_ps::{
     serialize::{emit_hex, emit_name, emit_string, format_integer, format_number},
     vocabulary,
 };

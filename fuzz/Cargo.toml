@@ -1,5 +1,5 @@
 [package]
-name = "eikogram-postscript-fuzz"
+name = "eikogram-ps-fuzz"
 version = "0.0.0"
 publish = false
 edition = "2021"
@@ -9,8 +9,8 @@ cargo-fuzz = true
 
 [dependencies]
 libfuzzer-sys = "0.4"
-eikogram-postscript = { path = "../crates/eikogram-postscript" }
-eikogram-postscript-ffi = { path = "../crates/eikogram-postscript-ffi" }
+eikogram-ps = { path = "../crates/eikogram-ps" }
+eikogram-ps-ffi = { path = "../crates/eikogram-ps-ffi" }
 
 [[bin]]
 name = "tokenize"

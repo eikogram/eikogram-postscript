@@ -1,5 +1,5 @@
 use criterion::{black_box, criterion_group, criterion_main, Criterion, SamplingMode, Throughput};
-use eikogram_postscript::tokenize;
+use eikogram_ps::tokenize;
 
 fn benchmarks(c: &mut Criterion) {
     let small = include_str!("../tests/fixtures/upstream/ps2svg/new_tests/01_paths.ps");

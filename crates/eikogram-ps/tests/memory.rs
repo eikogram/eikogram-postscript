@@ -1,4 +1,4 @@
-use eikogram_postscript::tokenize;
+use eikogram_ps::tokenize;
 use std::alloc::{GlobalAlloc, Layout, System};
 use std::cell::Cell;
 use std::path::Path;

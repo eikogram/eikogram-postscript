@@ -1,2 +1,2 @@
 # Preserve the exact bytes fed to the lexer and compared by the parity test.
-crates/eikogram-postscript/tests/fixtures/** -text
+crates/eikogram-ps/tests/fixtures/** -text

@@ -37,7 +37,7 @@ jobs:
           git -C candidate rev-parse HEAD
       - name: Memory gate
         working-directory: candidate
-        run: cargo test -p eikogram-postscript --test memory
+        run: cargo test -p eikogram-ps --test memory
       - name: Prepare identical benchmark harnesses
         # Separate harnesses let this gate benchmark main even before main has
         # Criterion. Both use the candidate's fixtures and benchmark source.
@@ -60,18 +60,19 @@ jobs:
               harness = Path(os.environ['RUNNER_TEMP']) / revision
               harness.mkdir()
               core, package = tokenize_crate(revision)
-              # The candidate's benchmark source imports `eikogram_postscript`.
+              # The candidate's benchmark source imports `eikogram_ps`.
               # Alias whatever package owns the bench on each revision under
               # that name: main before the core fold ships the tokenizer as
-              # `eikogram-postscript-core`.
-              package_field = '' if package == 'eikogram-postscript' else f', package = "{package}"'
+              # `eikogram-postscript-core`, and before the crate rename as
+              # `eikogram-postscript`.
+              package_field = '' if package == 'eikogram-ps' else f', package = "{package}"'
               (harness / 'Cargo.toml').write_text(f'''
           [package]
           name = "perf-harness"
           version = "0.0.0"
           edition = "2021"
           [dependencies]
-          eikogram-postscript = {{ path = "{core}"{package_field} }}
+          eikogram-ps = {{ path = "{core}"{package_field} }}
           criterion = {{ version = "=0.5.1", default-features = false, features = ["cargo_bench_support"] }}
           [[bench]]
           name = "tokenize"
@@ -90,7 +91,7 @@ jobs:
         run: |
           python3 - <<'PY'
           from pathlib import Path
-          path = Path('candidate/crates/eikogram-postscript/benches/tokenize.rs')
+          path = Path('candidate/crates/eikogram-ps/benches/tokenize.rs')
           source = path.read_text()
           original = 'b.iter(|| black_box(tokenize(black_box(source)).unwrap()));'
           assert source.count(original) == 1

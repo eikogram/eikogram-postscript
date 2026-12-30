@@ -10,7 +10,7 @@
 )]
 #![deny(missing_docs)]
 
-//! The eikogram PostScript crate: the published face of the eikogram-postscript
+//! The eikogram PostScript crate: the published face of the eikogram-ps
 //! engine. It combines the PostScript tokenizer/parser that produces the token
 //! stream, the Document Structuring Conventions (DSC) header parser, the
 //! operator vocabulary lookup and the canonical literal serializer with the
@@ -25,9 +25,9 @@
 //!
 //! PARITY GATE: the native tokenizer replaces the pure-Ruby lexer only when it
 //! reproduces the Ruby lexer's token stream byte-for-byte across the
-//! postscript gem's spec corpus (149 examples) and the postsvg
+//! eikogram-ps gem's spec corpus (149 examples) and the postsvg
 //! consumption path. Until then the gem's hand-written lexer is the
-//! fallback (see eikogram/eikogram-postscript-ruby#4).
+//! fallback (see eikogram/eikogram-ps-ruby#4).
 //!
 //! # API stability
 //!
@@ -41,7 +41,7 @@
 //! so callers can build tokens for [`serialize::serialize`].
 //!
 //! ```
-//! use eikogram_postscript::{dsc::Header, LexError, TokenKind};
+//! use eikogram_ps::{dsc::Header, LexError, TokenKind};
 //!
 //! let error = LexError::new("unexpected '>'", (1, 2));
 //! assert_eq!(error.source_position, (1, 2));
@@ -57,7 +57,7 @@
 //! An exhaustive match without a wildcard arm does not compile:
 //!
 //! ```compile_fail
-//! use eikogram_postscript::TokenKind;
+//! use eikogram_ps::TokenKind;
 //!
 //! fn name(kind: TokenKind) -> &'static str {
 //!     match kind {
@@ -80,7 +80,7 @@
 //! Nor does a struct literal for a non-exhaustive struct:
 //!
 //! ```compile_fail
-//! let error = eikogram_postscript::LexError {
+//! let error = eikogram_ps::LexError {
 //!     message: String::new(),
 //!     source_position: (0, 0),
 //! };
@@ -89,7 +89,7 @@
 //! Not covered: the exact text of lexer error messages beyond matching the
 //! pinned Ruby lexer, the contents of the embedded operator vocabulary
 //! (it follows the pinned Ruby gem's data), `Debug` output, and items hidden
-//! from the documentation. The C ABI of `eikogram-postscript-ffi` is
+//! from the documentation. The C ABI of `eikogram-ps-ffi` is
 //! versioned on its own and is defined by its generated header.
 
 pub mod dsc;
@@ -127,7 +127,7 @@ pub use lexer::{tokenize, LexError};
 pub use token::{Token, TokenKind};
 
 #[cfg(test)]
-extern crate self as eikogram_postscript;
+extern crate self as eikogram_ps;
 
 #[cfg(test)]
 #[path = "../../../fuzz/replay.rs"]

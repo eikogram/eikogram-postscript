@@ -1,4 +1,4 @@
-//! The eikogram projection: `eikogram-postscript` implements
+//! The eikogram projection: `eikogram-ps` implements
 //! `eikogram::ToDrawing` / `FromDrawing` in its `eikogram` module, with a
 //! `LossReport` for everything the drawing model cannot carry. These tests
 //! drive the traits over PostScript fixtures and the lowered drawings.
@@ -9,7 +9,7 @@ use eikogram::{
     PathDraw, PathGeometry, PathPaint, Preamble, Raster, RasterFormat, Segment, ShapeDraw,
     ShapeKind, Stroke, TextAnchor, TextDraw, ToDrawing, Width,
 };
-use eikogram_postscript::{
+use eikogram_ps::{
     document_to_drawing, drawing_to_document, drawing_to_postscript, postscript_to_drawing,
     Document, Page,
 };
@@ -978,8 +978,8 @@ fn page_projection_selects_a_page() {
         "showpage\n",
     ))
     .expect("parses");
-    let first = eikogram_postscript::page_to_drawing(&document, 0).expect("page 0 projects");
-    let second = eikogram_postscript::page_to_drawing(&document, 1).expect("page 1 projects");
+    let first = eikogram_ps::page_to_drawing(&document, 0).expect("page 0 projects");
+    let second = eikogram_ps::page_to_drawing(&document, 1).expect("page 1 projects");
     assert_eq!(
         draw_of(&first.drawing, 0).paint.fill,
         Some(Fill::solid(Color::new(255, 0, 0)))
@@ -988,7 +988,7 @@ fn page_projection_selects_a_page() {
         draw_of(&second.drawing, 0).paint.fill,
         Some(Fill::solid(Color::new(0, 0, 255)))
     );
-    assert!(eikogram_postscript::page_to_drawing(&document, 2).is_err());
+    assert!(eikogram_ps::page_to_drawing(&document, 2).is_err());
     assert!(!document.pages.is_empty());
     assert!(document
         .pages
