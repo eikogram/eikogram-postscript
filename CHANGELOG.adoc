@@ -5,6 +5,14 @@ All notable changes to this workspace are recorded here. The work is tracked
 in link:{repo}/issues/1[#1] (SOTA roadmap: position statement, coverage parity,
 fuzzing, qualification).
 
+== 0.1.6
+
+* Add the Rust PostScript conformance lens (`eikogram_ps::conform`):
+  diagnostics-v1 reports for profiles `postscript-level-1/2/3` with
+  grammar findings, language-level operator checks, `def`/procedure scope
+  handling, unknown-name warnings and DSC `%%LanguageLevel` resolution.
+  The `eikogram` dependency enables the `diagnostics` feature.
+
 == 0.1.5
 
 * Point the repository and homepage metadata at the renamed
