@@ -87,8 +87,8 @@ fn readme_lists_all_workspace_crates() {
 fn readme_plan_links_the_eikogram_issue() {
     let readme = include_str!("../../../README.adoc");
     assert!(
-        readme.contains("https://github.com/eikogram/eikogram-ps/issues/1[eikogram/eikogram-ps#1]"),
-        "the Plan must link eikogram/eikogram-ps#1"
+        readme.contains("https://github.com/eikogram/eikogram-ps-rs/issues/1[eikogram/eikogram-ps-rs#1]"),
+        "the Plan must link eikogram/eikogram-ps-rs#1"
     );
     assert!(
         !readme.contains("claricle/postscript-rs#1"),
