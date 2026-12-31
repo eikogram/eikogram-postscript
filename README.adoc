@@ -52,7 +52,7 @@ not replace it.
 
 == Plan
 
-https://github.com/eikogram/eikogram-ps/issues/1[eikogram/eikogram-ps#1]
+https://github.com/eikogram/eikogram-ps-rs/issues/1[eikogram/eikogram-ps-rs#1]
 tracks the roadmap for this repo: the
 position statement, coverage parity with the Ruby lexer, fuzzing, and
 qualification. The SOTA items are eikogram/eikogram.github.io#28, #29,
