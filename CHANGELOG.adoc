@@ -5,6 +5,11 @@ All notable changes to this workspace are recorded here. The work is tracked
 in link:{repo}/issues/1[#1] (SOTA roadmap: position statement, coverage parity,
 fuzzing, qualification).
 
+== 0.1.5
+
+* Point the repository and homepage metadata at the renamed
+  https://github.com/eikogram/eikogram-ps-rs repository.
+
 == 0.1.4
 
 * Rename the crate and repository from `eikogram-postscript` to `eikogram-ps`:
