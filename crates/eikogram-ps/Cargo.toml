@@ -16,11 +16,12 @@ documentation = "https://docs.rs/eikogram-ps"
 include = ["src/**", "data/**", "benches/**", "tests/fixtures/upstream/ps2svg/file.ps", "tests/fixtures/upstream/ps2svg/new_tests/01_paths.ps"]
 
 [dependencies]
-# The base paint vocabulary of the super-model. The gradient/opacity paint
+# The base paint vocabulary of the super-model and the diagnostics-v1 report
+# model used by the conformance lens. The gradient/opacity paint
 # vocabulary (eikogram/eikogram-svg-ruby#178, #200) is opt-in via the
 # `gradients` feature so that depending on this crate does not turn it on for
 # every other consumer of `eikogram` in the same dependency graph.
-eikogram = { version = "0.1.2" }
+eikogram = { version = "0.1.2", features = ["diagnostics"] }
 thiserror = { workspace = true }
 
 [features]
@@ -30,6 +31,7 @@ gradients = ["eikogram/gradients"]
 
 [dev-dependencies]
 criterion = { version = "0.5", default-features = false, features = ["cargo_bench_support"] }
+serde_json = "1"
 
 [[bench]]
 name = "tokenize"

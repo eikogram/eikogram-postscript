@@ -91,7 +91,18 @@
 //! (it follows the pinned Ruby gem's data), `Debug` output, and items hidden
 //! from the documentation. The C ABI of `eikogram-ps-ffi` is
 //! versioned on its own and is defined by its generated header.
+//!
+//! # Conformance lens
+//!
+//! [`conform`] is the Rust conformance lens: it validates PostScript/EPS
+//! source bytes against the grammar, the operator vocabulary's language
+//! levels and the vocabulary's known names, and returns the diagnostics-v1
+//! report model from `eikogram::diagnostics` (enabled by the `diagnostics`
+//! feature of the `eikogram` dependency). Its producer is `eikogram-ps` and
+//! its profiles are `postscript-level-1`, `postscript-level-2` and
+//! `postscript-level-3`, mirroring the Ruby gem's embedded lens.
 
+pub mod conform;
 pub mod dsc;
 // The page model and its projection predate the panic-free lint gate that
 // covers the tokenizer/parser, DSC, serializer and vocabulary modules.
