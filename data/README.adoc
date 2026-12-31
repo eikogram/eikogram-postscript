@@ -39,3 +39,11 @@ one-entry-per-line JSON produced by the script: unescaped printable ASCII
 names and integer levels 1 through 3. The generator rejects unsupported input.
 The Cargo coverage test is offline and requires only Rust; upstream provenance
 is checked separately by the Ruby `--check` command.
+
+`crates/eikogram-ps/data/citations.tsv` is frozen citation data for the
+conformance lens (`eikogram_ps::conform`), mirrored from the Ruby embedded
+lens in `lib/eikogram/ps/lens_citations.rb`: the Guide repository and commit,
+the override URI at the Ruby gem version, and each override operator's
+reason. The Ruby lens reads the same values from
+`data/guide_operators.yml` and `data/operator_overrides.yml`; the file records
+its source commit in its header comment. Do not edit it by hand.

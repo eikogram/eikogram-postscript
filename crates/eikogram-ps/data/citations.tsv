@@ -1,0 +1,240 @@
+# Frozen citation data for eikogram_ps::conform, mirrored from the Ruby
+# embedded lens in eikogram-ps-ruby 5f482ada7cfa77cf3f8f92da56ba1337b64e2d11:
+# lib/eikogram/ps/lens_citations.rb, data/guide_operators.yml and
+# data/operator_overrides.yml. Do not edit by hand.
+guide_repository	eikogram/eikogram-ps-guide
+guide_commit	c45f337f0112acc6a771cdc101a663858d23ee12
+guide_document	docs/commands/references
+guide_slug	index	psindex
+override_uri	https://github.com/eikogram/eikogram-ps-ruby/blob/v0.2.9/data/operator_overrides.yml
+reason	$error	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	<<	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	=	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	==	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	>>	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	FontDirectory	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	GetHalftoneName	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the ColorRendering ProcSet resource, not systemdict.
+reason	GetPageDeviceName	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the ColorRendering ProcSet resource, not systemdict.
+reason	GetSubstituteCRD	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the ColorRendering ProcSet resource, not systemdict.
+reason	GlobalFontDirectory	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	ISOLatin1Encoding	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	SharedFontDirectory	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	StandardEncoding	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	StartData	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit and FontSetInit ProcSet resource, not systemdict.
+reason	UserObjects	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	[	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	]	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	addglyph	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the BitmapFontInit ProcSet resource, not systemdict.
+reason	and	No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	ashow	Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#8
+reason	awidthshow	Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#8
+reason	beginbfchar	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	beginbfrange	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	begincidchar	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	begincidrange	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	begincmap	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	begincodespacerange	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	beginnotdefchar	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	beginnotdefrange	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	beginrearrangedfont	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	beginusematrix	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	bind	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	bytesavailable	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	cachestatus	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	charpath	Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#8
+reason	cleardictstack	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	cliprestore	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1 and operator details in section 8.2.
+reason	clipsave	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1 and operator details in section 8.2.
+reason	closefile	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	colorimage	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	composefont	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1 and operator details in section 8.2.
+reason	copypage	No Guide page; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	countexecstack	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	currentblackgeneration	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentcacheparams	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentcolor	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentcolorrendering	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentcolorscreen	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentcolorspace	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentcolortransfer	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentdevparams	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentfile	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	currentflat	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	currentfont	Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#8
+reason	currentglobal	Named only on level-2.adoc; no Guide category for VM operators; PLRM 3rd ed.: LanguageLevel 2; Guide gap: eikogram/eikogram-ps-guide#11
+reason	currenthalftone	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentobjectformat	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentoverprint	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentpacking	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentpagedevice	Named only on level-2.adoc; PLRM 3rd ed.: LanguageLevel 2; Guide gap: eikogram/eikogram-ps-guide#11
+reason	currentscreen	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	currentshared	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentsmoothness	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1 and operator details in section 8.2.
+reason	currentstrokeadjust	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentsystemparams	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currenttransfer	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	currenttrapparams	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the Trapping ProcSet resource, not systemdict.
+reason	currentundercolorremoval	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	currentuserparams	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	cvrs	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	definefont	Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#8
+reason	defineresource	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	defineuserobject	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	deletefile	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	echo	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	eexec	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	endbfchar	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	endbfrange	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	endcidchar	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	endcidrange	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	endcmap	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	endcodespacerange	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	endnotdefchar	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	endnotdefrange	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	endrearrangedfont	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	endusematrix	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	eq	No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	erasepage	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	errordict	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	execform	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	execstack	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	execuserobject	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	executeonly	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	executive	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	false	No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	file	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	filenameforall	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	fileposition	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	filter	Named only on level-2.adoc; PLRM 3rd ed.: LanguageLevel 2; Guide gap: eikogram/eikogram-ps-guide#11
+reason	findcolorrendering	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1 and operator details in section 8.2.
+reason	findencoding	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	findfont	Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#8
+reason	findresource	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	flattenpath	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	flush	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	flushfile	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	gcheck	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	ge	No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	globaldict	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	glyphshow	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	gt	No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	image	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	imagemask	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	ineofill	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	infill	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	initclip	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	initgraphics	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	instroke	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	inueofill	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	inufill	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	inustroke	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	kshow	Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#8
+reason	languagelevel	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	le	No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	lt	No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	makefont	Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#8
+reason	makepattern	Named only on level-2.adoc; PLRM 3rd ed.: LanguageLevel 2; Guide gap: eikogram/eikogram-ps-guide#11
+reason	ne	No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	noaccess	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	not	No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	null	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	nulldevice	No Guide page; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	or	No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	pathbbox	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	pathforall	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	print	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	printobject	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	product	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	prompt	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	pstack	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	read	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	readhexstring	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	readline	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	readonly	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	readstring	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	realtime	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	removeall	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the BitmapFontInit ProcSet resource, not systemdict.
+reason	removeglyphs	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the BitmapFontInit ProcSet resource, not systemdict.
+reason	renamefile	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	resetfile	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	resourceforall	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	resourcestatus	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	restore	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	reversepath	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	revision	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	rootfont	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	run	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	save	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	scalefont	Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#8
+reason	scheck	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	selectfont	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	serialnumber	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setbbox	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setblackgeneration	Named only on level-3.adoc, which lists it; PLRM 3rd ed.: LanguageLevel 2 (Level 1 CMYK color extension); Guide gaps: eikogram/eikogram-ps-guide#11, eikogram/eikogram-ps-guide#10
+reason	setcachedevice	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	setcachedevice2	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setcachelimit	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	setcacheparams	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setcharwidth	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	setcolor	Named only on level-2.adoc; PLRM 3rd ed.: LanguageLevel 2; Guide gap: eikogram/eikogram-ps-guide#11
+reason	setcolorrendering	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setcolorscreen	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setcolorspace	Named only on level-2.adoc; PLRM 3rd ed.: LanguageLevel 2; Guide gap: eikogram/eikogram-ps-guide#11
+reason	setcolortransfer	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setdevparams	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setfileposition	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setflat	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	setfont	Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#8
+reason	setglobal	Named only on level-2.adoc; no Guide category for VM operators; PLRM 3rd ed.: LanguageLevel 2; Guide gap: eikogram/eikogram-ps-guide#11
+reason	sethalftone	Named only on level-3.adoc, which lists it; PLRM 3rd ed.: LanguageLevel 2; Guide gaps: eikogram/eikogram-ps-guide#11, eikogram/eikogram-ps-guide#10
+reason	setobjectformat	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setoverprint	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setpacking	Named only on level-2.adoc; PLRM 3rd ed.: LanguageLevel 2 (Level 1 version 25.0 extension); Guide gap: eikogram/eikogram-ps-guide#11
+reason	setpagedevice	Named only on level-2.adoc; PLRM 3rd ed.: LanguageLevel 2; Guide gap: eikogram/eikogram-ps-guide#11
+reason	setpattern	Named only on level-2.adoc; PLRM 3rd ed.: LanguageLevel 2; Guide gap: eikogram/eikogram-ps-guide#11
+reason	setscreen	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	setshared	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setsmoothness	Named only on level-3.adoc; PLRM 3rd ed.: LanguageLevel 3; Guide gap: eikogram/eikogram-ps-guide#11
+reason	setstrokeadjust	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setsystemparams	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	settransfer	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	settrapparams	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the Trapping ProcSet resource, not systemdict.
+reason	settrapzone	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the Trapping ProcSet resource, not systemdict.
+reason	setucacheparams	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setundercolorremoval	Named only on level-3.adoc, which lists it; PLRM 3rd ed.: LanguageLevel 2 (Level 1 CMYK color extension); Guide gaps: eikogram/eikogram-ps-guide#11, eikogram/eikogram-ps-guide#10
+reason	setuserparams	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	setvmthreshold	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	shareddict	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	shfill	Named only on level-3.adoc; PLRM 3rd ed.: LanguageLevel 3; Guide gap: eikogram/eikogram-ps-guide#11
+reason	show	Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#8
+reason	showpage	No Guide page; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	stack	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	start	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	startjob	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	status	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	statusdict	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	stringwidth	Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#8
+reason	systemdict	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	true	No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	uappend	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	ucache	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	ucachestatus	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	undefineresource	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	undefineuserobject	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	upath	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	usecmap	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	usefont	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 3; Appendix A.1, Table A.1; defined in the CIDInit ProcSet resource, not systemdict.
+reason	userdict	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	usertime	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	version	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	vmreclaim	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	vmstatus	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	widthshow	Guide page states no level; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#8
+reason	write	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	writehexstring	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	writeobject	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	writestring	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 1; operator summary and details in sections 8.1 and 8.2.
+reason	xor	No Guide page and no Guide category for relational/boolean operators; PLRM 3rd ed.: LanguageLevel 1; Guide gap: eikogram/eikogram-ps-guide#9
+reason	xshow	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
+reason	xyshow	No Guide page; PLRM 3rd ed.: LanguageLevel 2; Guide gap: eikogram/eikogram-ps-guide#9
+reason	yshow	Absent from the Guide vocabulary; PLRM 3rd ed.: LanguageLevel 2; Appendix A.2 and operator details in section 8.2.
