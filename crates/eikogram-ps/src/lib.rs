@@ -25,6 +25,19 @@
 //! an EPS file and [`dsc::Header::eps_comments`] bridges the token-stream DSC
 //! header to the container comments.
 //!
+//! # EPS interpreter (feature `read`)
+//!
+//! With the optional `read` feature (also enabled by `interp`), the `read`
+//! module is the PostScript interpreter ported from `craft-libs` `crates/ps`
+//! (craft-ps; see `NOTICE`): `read::eps_to_pdf` runs an EPS file and writes
+//! what it paints as a one-page PDF of its bounding box, keeping vectors, CMYK
+//! and spot colours; `read::Limits` bounds one conversion's steps and memory;
+//! and `read::Converted::warnings` reports operators and features the program
+//! used that were not drawn. With the `drawing` feature,
+//! `read::eps_to_drawing` projects the converted page into the Eikogram
+//! Drawing Model through `eikogram-pdf` and returns a [`ProjectedDrawing`]
+//! with a loud `LossReport`.
+//!
 //! # Tokenizer and parser
 //!
 //! The tokenizer/parser is the Rust port of the Ruby
@@ -133,6 +146,9 @@ pub mod lexer;
     clippy::arithmetic_side_effects
 )]
 pub mod model;
+#[cfg(feature = "read")]
+#[allow(clippy::indexing_slicing, clippy::arithmetic_side_effects)]
+pub mod read;
 pub mod serialize;
 pub mod token;
 pub mod vocabulary;

@@ -24,10 +24,35 @@ include = ["src/**", "data/**", "benches/**", "NOTICE", "tests/fixtures/upstream
 eikogram = { version = "0.1.2", features = ["diagnostics"] }
 thiserror = { workspace = true }
 
+# Optional dependencies of the `read` (EPS interpreter) feature. The interpreter writes
+# its one-page PDF with pdf-writer and draws stored TrueType glyph outlines with skrifa.
+pdf-writer = { version = "0.15", optional = true }
+miniz_oxide = { version = "0.8", optional = true }
+weezl = { version = "0.1", optional = true }
+skrifa = { version = "0.49", optional = true }
+kurbo = { version = "0.13", optional = true }
+# The `drawing` feature projects the interpreter's one-page PDF into the Eikogram
+# Drawing Model through the sibling eikogram-pdf crate.
+eikogram-pdf = { version = "0.1.2", optional = true }
+
 [features]
 # Gradient and opacity paint support, mirroring `eikogram-svg`: off by default
 # so consumers built against the non-gradient paint vocabulary keep compiling.
-gradients = ["eikogram/gradients"]
+# The weak `eikogram-pdf?/gradients` lets `--all-features` build the sibling
+# crate against the same gradient paint vocabulary instead of a mismatched one.
+gradients = ["eikogram/gradients", "eikogram-pdf?/gradients"]
+# The EPS interpreter: runs a PostScript/EPS program and writes what it paints as a
+# one-page PDF (see the `read` module). `interp` is an alias for the same feature.
+read = [
+    "dep:pdf-writer",
+    "dep:miniz_oxide",
+    "dep:weezl",
+    "dep:skrifa",
+    "dep:kurbo",
+]
+interp = ["read"]
+# Project the interpreter's page into the Eikogram Drawing Model through eikogram-pdf.
+drawing = ["read", "dep:eikogram-pdf"]
 
 [dev-dependencies]
 criterion = { version = "0.5", default-features = false, features = ["cargo_bench_support"] }
