@@ -13,7 +13,7 @@ keywords.workspace = true
 categories.workspace = true
 documentation = "https://docs.rs/eikogram-ps"
 # The two tests/fixtures files are kept only because benches/tokenize.rs include_str!s them.
-include = ["src/**", "data/**", "benches/**", "tests/fixtures/upstream/ps2svg/file.ps", "tests/fixtures/upstream/ps2svg/new_tests/01_paths.ps"]
+include = ["src/**", "data/**", "benches/**", "NOTICE", "tests/fixtures/upstream/ps2svg/file.ps", "tests/fixtures/upstream/ps2svg/new_tests/01_paths.ps"]
 
 [dependencies]
 # The base paint vocabulary of the super-model and the diagnostics-v1 report
@@ -31,6 +31,7 @@ gradients = ["eikogram/gradients"]
 
 [dev-dependencies]
 criterion = { version = "0.5", default-features = false, features = ["cargo_bench_support"] }
+proptest = "1.11"
 serde_json = "1"
 
 [[bench]]

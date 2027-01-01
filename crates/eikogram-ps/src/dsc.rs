@@ -49,6 +49,12 @@ pub struct DscCounts {
 }
 
 impl Header {
+    /// The EPS container header comments for this parsed DSC header, without rescanning
+    /// the source. See [`crate::eps::Comments::from_header`] for the fields carried over.
+    pub fn eps_comments(&self) -> crate::eps::Comments {
+        crate::eps::Comments::from_header(self)
+    }
+
     /// Extract the document header from the full lexer token stream.
     pub fn from_tokens(tokens: &[Token]) -> (Self, DscCounts) {
         let mut header = Self::default();

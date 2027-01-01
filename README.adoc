@@ -11,8 +11,8 @@ structure.
   the token stream the gem's AST builder consumes (parity gate: byte-for-byte
   token-stream equality with the Ruby lexer across the eikogram-ps spec
   corpus), the DSC header parser, the operator vocabulary lookup, the canonical
-  literal serializer, the typed page model and its Eikogram Drawing Model
-  projection
+  literal serializer, the typed page model, its Eikogram Drawing Model
+  projection, and the EPS/AI container layer (`eps`)
 * `eikogram-ps-ffi` — unpublished C ABI surface for the eikogram-ps
   gem's binding, built on `eikogram-ps`
 
@@ -24,6 +24,25 @@ structure.
   every consumer's `eikogram` dependency and break consumers built against the
   non-gradient paint vocabulary, such as `eikogram-svg 0.2.2` and
   `eikogram-emf 0.1.0`.
+
+== EPS/AI container layer
+
+`eikogram_ps::eps` is the dependency-free EPS/AI container layer ported from
+`craft-libs` `crates/eps` (craft-eps; MIT OR Apache-2.0; see
+`crates/eikogram-ps/NOTICE` for the licence texts and provenance). It sniffs
+EPS, PostScript and PDF files and Illustrator markers; reads and writes the
+DOS EPS binary header sections (including a program section behind a damaged
+preview); reads bounded DSC header comments, including `(atend)` boxes; decodes
+EPSI previews and ASCII85 data; lexes `.ai` editing data from slices or
+streams under token limits; and extracts embedded font programs and simple
+rectangles. `Document::parse_eps` parses the PostScript section of an EPS
+file, and `dsc::Header::eps_comments` bridges the token-stream DSC header to
+the container comments.
+
+The layer is written from Adobe's published specifications only: Technical
+Notes 5001 (DSC 3.0) and 5002 (EPSF 3.0), the PostScript Language Reference
+(ASCII85), and the Adobe Illustrator File Format Specification 7.0. No Adobe
+application or GPL/LGPL/AGPL source was used, and no Adobe prolog is included.
 
 == Position
 
