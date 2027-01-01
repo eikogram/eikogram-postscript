@@ -121,3 +121,23 @@ Everything below is on `main` and not yet released. This is the work up to
 
 * New `claricle-ps` crate, the published face of the PostScript engine.
   (link:{repo}/commit/3a80abc[3a80abc], link:{repo}/commit/9b5b396[9b5b396])
+
+=== EPS interpreter
+
+* Add the opt-in `read` feature (alias `interp`): the PostScript/EPS
+  interpreter ported from `craft-libs` `crates/ps` (craft-ps; MIT OR
+  Apache-2.0; see `crates/eikogram-ps/NOTICE`). `read::eps_to_pdf` runs an EPS
+  and returns a one-page PDF of its bounding box with vectors, CMYK, spot
+  colours, images, shadings, patterns and Type 1/3/42/CFF, CID and composite
+  text; `read::Limits` bounds steps and memory with per-operator work
+  accounting; skipped operators and features are reported in
+  `Converted::warnings`. Type 42 fonts are drawn from their stored points with
+  `skrifa` (upstream's `craft-font-instructions`/`craft-skrifa` instruction
+  interpreter is not on crates.io), with a warning when instructions are
+  needed. The port reads the container through the crate's `eps` module
+  instead of depending on `craft-eps`, and rewrites let-chains for edition
+  2021.
+* Add the opt-in `drawing` feature: `read::eps_to_drawing` projects the
+  converted page into the Eikogram Drawing Model through `eikogram-pdf` and
+  returns a `ProjectedDrawing` with a loud `LossReport` (the PDF projection's
+  losses plus one `interp-warning` entry per interpreter warning).

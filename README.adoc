@@ -12,7 +12,8 @@ structure.
   token-stream equality with the Ruby lexer across the eikogram-ps spec
   corpus), the DSC header parser, the operator vocabulary lookup, the canonical
   literal serializer, the typed page model, its Eikogram Drawing Model
-  projection, and the EPS/AI container layer (`eps`)
+  projection, the EPS/AI container layer (`eps`), and — with the `read`
+  feature — the EPS interpreter (`read`)
 * `eikogram-ps-ffi` — unpublished C ABI surface for the eikogram-ps
   gem's binding, built on `eikogram-ps`
 
@@ -24,6 +25,13 @@ structure.
   every consumer's `eikogram` dependency and break consumers built against the
   non-gradient paint vocabulary, such as `eikogram-svg 0.2.2` and
   `eikogram-emf 0.1.0`.
+* `read` (alias `interp`) — the EPS interpreter: runs a PostScript/EPS program
+  and writes what it paints as a one-page PDF (see "EPS interpreter" below).
+  Off by default; it adds optional dependencies (`pdf-writer`, `miniz_oxide`,
+  `weezl`, `skrifa`, `kurbo`).
+* `drawing` — adds `read::eps_to_drawing`, which projects the interpreter's
+  page into the Eikogram Drawing Model through `eikogram-pdf`, with a loud
+  `LossReport`. Requires `read`.
 
 == EPS/AI container layer
 
@@ -43,6 +51,56 @@ The layer is written from Adobe's published specifications only: Technical
 Notes 5001 (DSC 3.0) and 5002 (EPSF 3.0), the PostScript Language Reference
 (ASCII85), and the Adobe Illustrator File Format Specification 7.0. No Adobe
 application or GPL/LGPL/AGPL source was used, and no Adobe prolog is included.
+
+== EPS interpreter
+
+With the `read` feature (`interp` is an alias), `eikogram_ps::read` is the
+PostScript interpreter ported from `craft-libs` `crates/ps` (craft-ps; MIT OR
+Apache-2.0; see `crates/eikogram-ps/NOTICE` for the licence texts and
+provenance). `read::eps_to_pdf(bytes, Limits)` runs an EPS (plain, or DOS EPS
+with a binary header) and returns `Converted { pdf, bbox, warnings, steps,
+memory }`: a one-page PDF 1.5 of the bounding box, vectors kept as vectors,
+CMYK kept as CMYK, and Separation or DeviceN spot colours written in their own
+spaces with the alternate and a sampled tint transform. `read::cached_pdf`
+converts with the default limits and caches by content; `read::is_eps`,
+`read::bounding_box` and `read::postscript_section` read the file without
+running it.
+
+Covered: the language (Level 3 operators, an explicit execution stack instead
+of Rust recursion for PostScript control flow, `stopped`, resources, `eexec`);
+paths, painting, clipping, `strokepath`, user paths and forms; device spaces,
+Separation/DeviceN, Indexed, ICCBased and Lab colour; images with the standard
+filters decoded as they are read (JPEG passed through); smooth shadings
+(types 1–7, meshes included), shading and tiling patterns; and text in Type 1,
+Type 3, Type 42 and CFF fonts (`StartData`), CIDFonts and composite fonts
+through CMaps, horizontal and vertical.
+
+Not covered: Level 2 binary tokens, CIDFontType 0 with Type 1 charstrings,
+CIDFontType 1 and the old composite FMapTypes other than 2 and 9. Upstream
+runs the TrueType instructions of the few Type 42 fonts that need them through
+a vendored skrifa fork (`craft-font-instructions` + `craft-skrifa`); those
+crates are not on crates.io, so this port draws the stored points with
+`skrifa` and warns when a font's outlines need their instructions. Every
+operator or feature the interpreter skips is reported in `Converted::warnings`
+(and as an `interp-warning` entry of the drawing loss report), never dropped
+silently.
+
+`Limits` bounds one conversion: `steps` (50 million by default, 20 million on
+wasm32) and `memory` (1 GiB, 256 MiB on wasm32). Every operator charges the
+work it does in proportion to its operands (elements copied or searched, path
+segments, glyphs, samples) against `steps` as it goes, and every byte read or
+decoded at any filter level counts too; `memory` bounds everything a conversion
+makes, copies included. By default a program that fails or exceeds a limit
+before painting anything gives `Err`; `keep_unpainted` returns a blank page
+with the warning instead, and one that fails later keeps what it painted.
+
+With the `drawing` feature, `read::eps_to_drawing(bytes, limits)` projects the
+converted page into the Eikogram Drawing Model through `eikogram-pdf` and
+returns a `ProjectedDrawing` whose `LossReport` carries the PDF projection's
+losses (for example `color-space-cmyk`, `color-space-unsupported`, pattern and
+shading fills, font facts) plus one `interp-warning` entry per interpreter
+warning. A conversion or projection that cannot run answers with a
+`LossReport` (`eps-error`, `pdf-parse`, or the projection's own code).
 
 == Position
 

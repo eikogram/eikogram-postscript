@@ -24,6 +24,37 @@ The port is distributed as part of eikogram-ps under the BSD-2-Clause
 license (LICENSE.txt); the MIT and Apache-2.0 license texts for the
 ported material follow.
 
+craft-ps (craft-libs/crates/ps)
+-------------------------------
+The EPS interpreter in crates/eikogram-ps/src/read/ is ported from
+craft-libs `crates/ps` (craft-ps) `src/read/`:
+
+  Source: https://github.com/storytold/craft-libs/tree/f8b339fc4a1ce9ad96d4361479ec1b517476a1c5/crates/ps
+  Commit: f8b339fc4a1ce9ad96d4361479ec1b517476a1c5
+  Copyright (c) 2026 ArtCraft Team and the craft-libs contributors
+  License: MIT OR Apache-2.0, at your option
+
+Ported modules: mod.rs, cff.rs, cff_strings.rs, composite.rs, encodings.rs,
+font.rs, gstate.rs, interp.rs, lex.rs, obj.rs, ops/{mod,basic,gfx,image,
+mesh,misc,shading}.rs, pdf.rs, scan.rs, source.rs, type1.rs, type42.rs and
+tests.rs (behind the crate's opt-in `read` feature). The `write` feature of
+craft-ps is not ported. The port reads the EPS container through this
+crate's `eps` module (the craft-eps port above) instead of depending on
+craft-eps, rewrites let-chains to nested `if`s for the workspace's Rust 2021
+edition, and adds documentation. Upstream's `craft-font-instructions` /
+`craft-skrifa` TrueType instruction interpreter is not available on
+crates.io and is not ported: Type 42 fonts are drawn from their stored
+points with `skrifa`, with a warning when a font's outlines need their
+instructions. Tests that depended on craft-libs' `craft-prepress`,
+`craft-testkit` or `craft-font-instructions` test support are adapted to
+assert the emitted PDF content instead. The upstream clean-room statement is
+retained in src/read/mod.rs: the code was written from the PostScript
+Language Reference (third edition), the EPS specification, the Type 1 Font
+Format and Adobe Technical Notes 5012, 5176 and 5177, without GPL code.
+The port is distributed as part of eikogram-ps under the BSD-2-Clause
+license (LICENSE.txt); the MIT and Apache-2.0 license texts below apply to
+the ported material.
+
 MIT License
 
 Copyright (c) 2026 ArtCraft Team and the craft-libs contributors
