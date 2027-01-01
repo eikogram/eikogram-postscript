@@ -18,6 +18,13 @@
 //! projection ([`eikogram`], which implements `eikogram::ToDrawing` and
 //! `eikogram::FromDrawing` for [`Document`]).
 //!
+//! The dependency-free EPS/AI container layer lives in [`eps`]: file sniffing,
+//! DOS EPS binary header sections, bounded DSC header comments, EPSI previews,
+//! ASCII85 data, Illustrator editing-data lexers, embedded font programs and
+//! simple rectangles. [`Document::parse_eps`] parses the PostScript section of
+//! an EPS file and [`dsc::Header::eps_comments`] bridges the token-stream DSC
+//! header to the container comments.
+//!
 //! # Tokenizer and parser
 //!
 //! The tokenizer/parser is the Rust port of the Ruby
@@ -104,6 +111,7 @@
 
 pub mod conform;
 pub mod dsc;
+pub mod eps;
 // The page model and its projection predate the panic-free lint gate that
 // covers the tokenizer/parser, DSC, serializer and vocabulary modules.
 #[allow(
