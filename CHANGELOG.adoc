@@ -2,7 +2,7 @@
 :repo: https://github.com/eikogram/eikogram-ps-rs
 
 All notable changes to this workspace are recorded here. The work is tracked
-in link:{repo}/issues/1[#1] (SOTA roadmap: position statement, coverage parity,
+in link:{repo}/issues/1[#1] (roadmap: position statement, coverage parity,
 fuzzing, qualification).
 
 == 0.1.6
